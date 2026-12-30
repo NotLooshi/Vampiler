@@ -16,6 +16,10 @@ Include cold start versus cold filesystem state, warm no-op, edit, concurrent cl
 
 ## Comments
 
+**Open finding — initial local capture.** [Windows observations and residual estimate](../../../bench/windows-sunday.md) · [replay instructions](../../../bench/README.md). The pinned clean suite has 239 named failures; Sunday adds 12 and restoration removes exactly those. Combining A and B eliminated one 2,044-source program build without changing the two answers or the required checks. The warm diagnostic owner avoided reparsing yet still re-read almost 13 MB on a one-file edit. Different scheduling changed completion independently of CPU. No architecture chosen.
+
+**Next action:** retain the failed baseline and compare the upstream Node pin in isolation before generalising. Obtain independent per-case inventories and timed delivery, then rotate paired warm-owner versus fresh controls under controlled load, cold filesystem and memory limits. Include observation loss, supersession, cancellation and post-drain residency. Attribute observer overhead, external helpers and remaining unknown counters; compare adaptation on held-out traces. Live validation is still required after these local gates and separate quota approval. Keep downstream decisions blocked.
+
 **Execution boundary.** Approved: disposable pinned checkout, npm ci, local instrumentation and deterministic consumers. Separate raw tools, orchestration/contention and simulated workloads. Only after all three, repeat with live Codex under separate quota approval, isolating model and network time. Keep identical requests and scorecard. No adaptive architecture decision.
 
 **Starting hypothesis.** Independent requests may rebuild project state that a warm owner already has. In the [brief’s synthetic experiment](../../../Vampiler-Codex-Megaprompt.md), switching from three parallel Node scans to one shared scan with separate analyses changed median elapsed time by 331 ms and sampled peak PSS by 113.68 MiB. Combining analyses changed them by a further 94 ms and 0.21 MiB. The first comparison changes both process and scan counts; no raw samples were supplied. It cannot price a retained index.
