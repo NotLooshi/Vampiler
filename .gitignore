@@ -1,0 +1,13 @@
+.scratch/
+.private/
+node_modules/
+dist/
+build/
+target/
+.env*
+*.log
+*.etl
+*.cpuprofile
+*.heapsnapshot
+*.trace
+__pycache__/
