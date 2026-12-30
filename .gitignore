@@ -11,3 +11,22 @@ target/
 *.heapsnapshot
 *.trace
 __pycache__/
+
+# Local credentials, editor state and agent sessions
+.npmrc
+.netrc
+_netrc
+.ssh/
+*.key
+*.pem
+*.pfx
+*.p12
+.codex/
+.omp/
+.pi/
+.idea/
+.vscode/
+*.code-workspace
+*.dmp
+*.har
+*.jsonl

@@ -2,14 +2,86 @@
 
 **Drains your Blood, not your RAM.**
 
-Vampiler aims to be a local-first development engine written in Blood. When an editor and several agents ask about the same JavaScript or TypeScript edit, how close can they get to doing the necessary work once?
+Vampiler aims to give your editor, terminal and coding agents a way to share work on the same JavaScript or TypeScript project. It runs locally by design. **The first workflow is specified. There is no Vampiler CLI to install yet.**
 
-**Stage: architecture research.** No shipping engine, speedup claim or licence decision. Vertical integration is a goal, not a commitment to replace existing tools. Nothing earns permanent residency: remembering a fact must cost less than forgetting it, including the cost of proving it still applies.
+[Roadmap](docs/roadmap.md) · [20 delivery issues](docs/implementation/README.md) · [Research queue](docs/wayfinder/README.md) · [Contribute](CONTRIBUTING.md) · [MITNC 1.1](LICENSE)
 
-## Roadmap and evidence
+## Why build it?
 
-- [Architecture map](docs/wayfinder/map.md) and [decision records](docs/wayfinder/issues/) track accepted answers, alternatives and dependencies. Start with the [glossary](GLOSSARY.md) and [safe reuse rules](docs/wayfinder/issues/07-safe-answer.md).
-- [Capture one real development loop from checkout to idle](docs/wayfinder/issues/08-real-trace.md) measures the [Sunday regression](docs/wayfinder/issues/01-first-edit.md). An explained test suggestion, a verified failure and full completion are distinct outcomes.
-- [First Windows observations](bench/windows-sunday.md) and [reproduction steps](bench/README.md): deterministic local consumers, a failing clean baseline and a reversible Sunday regression. No live Codex comparison yet.
-- [Research and primary sources](docs/wayfinder/research/) separate [theoretical bounds](docs/wayfinder/research/reuse-bounds.md) from a [controlled experiment](docs/wayfinder/research/reuse-cost-probe.md). The [original brief](Vampiler-Codex-Megaprompt.md) contains proposals and reported synthetic results, not production capabilities.
-- Next: establish the first removable cost and native Blood feasibility, then decide authority, ownership, lifetime and concurrency before the [reversible build handoff](docs/wayfinder/issues/16-handoff.md).
+You save one file. Your editor checks it, two agents look for affected code, and a test runner starts more workers. Several processes can end up reading the same files, following the same imports and keeping separate copies of the project in RAM.
+
+Vampiler starts with a question. **How much of that work can disappear while everyone still gets the right answer?**
+
+## One edit, three requests
+
+Imagine a change that accidentally makes Sunday a working day. Your editor is already checking the project. At the same time you want three things.
+
+| Request | What a useful answer looks like |
+|---|---|
+| Which files import the changed function? | Every direct import and re-export with its resolved target and exact location. |
+| Which test should I run first? | The test that adds one business day to Friday. The changed code lands on Sunday instead of Monday. Show the assertion and explain the path to it. |
+| Did the project pass? | The actual results of the original type check and full test suite, tied to the revision they checked. |
+
+You should be able to read the prediction and leave while the checks finish. If you save again, the old prediction must stop appearing as current.
+
+## How it would work
+
+```text
+Developer, editor or coding agent
+                |
+         Local request
+                |
+       Blood coordinator
+        /              \
+Read-only analysis    Original project commands
+        |                       |
+Locations and reasons    Test and type-check results
+```
+
+1. **Identify the edit.** Bind each request to the files, settings and permissions it can use. Two worktrees on the same commit can contain different changes.
+2. **Share safe work.** A TypeScript reader can answer compatible questions from one view of the source. [Blood](https://github.com/anomalyco/blood) coordinates requests, limits competing work and manages the processes it starts.
+3. **Return useful information early.** Show the file, line and reason as soon as they are trustworthy. Keep the original checks running for anyone who still needs them.
+4. **Handle the next save.** Withdraw outdated advice. Keep a check tied to its original files only when that view can be protected. Otherwise explain the limitation. Release temporary state when the last user is done.
+
+The [first workflow](docs/implementation/spec.md) starts in a terminal on Windows x64 with a controlled project. The existing editor stays independent. Direct editor connections, a persistent background service and an on-disk index are future options.
+
+## What could Vampiler replace?
+
+The first target is the repeated work between tools. A developer could ask one command for an explanation and a list of affected files instead of piecing together search results, dependency reports and test output.
+
+| Part of your stack | What Vampiler could take over | What stays in charge initially |
+|---|---|---|
+| Terminal, Codex and editor | Repeated project searches, separate analysis requests and manual coordination | You choose the editor and agent. Each caller keeps its own permissions. |
+| npm and pnpm | Repeated package and workspace discovery | Your package manager installs dependencies and runs the requested scripts. |
+| TypeScript and language services | Finding importers, tracing affected code and reusing compatible source analysis | The project checker decides whether the types pass. |
+| ESLint, Prettier and build tools such as Vite or esbuild | Potentially repeated parsing, transforms and file scans | Existing rules, plugins, formatting, builds and hot reload continue to run. |
+| Vitest and Playwright | Explaining which tests matter and coordinating worker demand | The original runners own execution, fixtures, isolation and results. |
+| Node, Bun and CI | Avoidable helper launches and repeated preparation across jobs | Your runtime executes the app. Your CI system runs the pipeline. |
+
+Longer term, Vampiler could combine compatible compiler steps. A Rust component using Oxc might extract facts once and discard the parse tree. FTLC is an experiment for small, frequently repeated computations. Both have to beat simpler options after startup, memory and recovery costs. **Blood is the planned core.** You should always be able to bypass Vampiler and run your original tools directly.
+
+See the [architecture and roadmap](docs/roadmap.md) for the alternatives, how we’ll compare them and when we’ll stop.
+
+## What works today
+
+This repository contains a [Windows benchmark harness](bench/README.md), [research and decisions](docs/wayfinder/map.md), and a [first implementation plan](docs/implementation/README.md).
+
+An isolated Blood 0.0.26 probe compiled and ran on Windows x64. It streamed early results and cancelled child processes across three controlled cycles. The [local TypeScript experiments](docs/wayfinder/issues/08-real-trace.md) also found duplicated startup work. Neither result establishes a product speedup.
+
+Our target is **1.8× speed for up to 20% more memory** on comparable, correct work. We measure time to an actionable answer separately from verified completion, and account for peak memory, idle memory and recovery. At equal speed we prefer less memory. [Real-agent benchmarking](docs/implementation/issues/V20.md) is still ahead.
+
+## Where to start
+
+The first three issues can be tackled independently. Pick the one closest to your experience.
+
+| If you enjoy… | Start here |
+|---|---|
+| Tracing behavior through source code | [V01 · Explain a downstream failure before the suite finishes](docs/implementation/issues/V01.md) |
+| TypeScript tooling and module resolution | [V02 · List every direct importer at its current location](docs/implementation/issues/V02.md) |
+| Blood, Windows and process management | [V03 · Report both original project checks](docs/implementation/issues/V03.md) |
+
+Prefer research? Browse the [open questions](docs/wayfinder/README.md). Find a case where an answer could go stale, challenge a benchmark assumption, or improve a reproduction step. The [contributor guide](CONTRIBUTING.md) explains how to coordinate work and what evidence to include.
+
+## Licence
+
+Vampiler is **source-available** under the [MIT + No Capture License 1.1](LICENSE) (`LicenseRef-MITNC-1.1`). This differs from standard MIT and is not OSI open source. Read the terms before using, redistributing or contributing. Third-party projects and tools retain their own licences.

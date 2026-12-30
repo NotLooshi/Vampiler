@@ -178,11 +178,36 @@ function candidate(program) {
   };
 }
 
+// Positive witness only, not an inventory. Pinned NodeNext ESM imports;
+// deliberately no program, type checking, directory scan or retained result.
+function narrow(options) {
+  const files = new Map();
+  return candidate({
+    getSourceFile(name) {
+      name = absolute(name);
+      if (!files.has(name)) {
+        const text = sys.readFile(name);
+        if (text === undefined) throw Error('Missing witness');
+        const file = ts.createSourceFile(name, text, options.target, true);
+        if (file.parseDiagnostics.length ||
+            ts.getImpliedNodeFormatForFile(name, undefined, sys, options) !== ts.ModuleKind.ESNext) {
+          throw Error('Unsupported witness');
+        }
+        files.set(name, file);
+      }
+      return files.get(name);
+    },
+    getResolvedModuleFromModuleSpecifier(literal, file) {
+      return ts.resolveModuleName(literal.text, file.fileName, options, sys, undefined, undefined, ts.ModuleKind.ESNext);
+    },
+  });
+}
+
 // Editor simulation: retain a real language service, not a watch process.
 // Only the predicate can change between lines. Reopen on membership changes
 // so a formerly missing resolution cannot survive the rename/restore pair.
 let editor;
-function diagnostics(config, text, version) {
+function diagnostics(config, text, version, snapshots) {
   const present = text !== undefined;
   if (!editor || editor.present !== present) {
     editor?.service.dispose();
@@ -192,9 +217,14 @@ function diagnostics(config, text, version) {
       getScriptFileNames: () => config.fileNames,
       getDefaultLibFileName: ts.getDefaultLibFilePath,
       getScriptVersion: name => name === predicatePath ? editor.version : '0',
+      ...(snapshots && { getProjectVersion: () => editor.version }),
       getScriptSnapshot(name) {
+        if (snapshots?.has(name)) return snapshots.get(name);
         const contents = name === predicatePath ? editor.text : sys.readFile(name);
-        return contents === undefined ? undefined : ts.ScriptSnapshot.fromString(contents);
+        if (contents === undefined) return;
+        const snapshot = ts.ScriptSnapshot.fromString(contents);
+        if (name !== predicatePath) snapshots?.set(name, snapshot);
+        return snapshot;
       },
     };
     editor = { present, service: ts.createLanguageService(host) };
@@ -210,7 +240,10 @@ function diagnostics(config, text, version) {
   return { files, codes };
 }
 
-async function request() {
+// Only for the exclusive, fixed-input replay. No general watcher guarantee.
+let project;
+const snapshots = new Map();
+async function request(action) {
   const start = performance.now();
   const cpuStart = process.cpuUsage();
   const allocated = v8.getHeapStatistics().total_allocated_bytes;
@@ -235,9 +268,17 @@ async function request() {
   metrics.hostMs = { readFile: 0 };
   metrics.misses = { fileExists: 0, directoryExists: 0 };
   for (const key of probes) metrics[key] = metrics.hostMs[key] = 0;
+  const trial = mode === 'trial';
+  if (trial && ['fresh', 'gap'].includes(action)) {
+    phase('invalidate', () => {
+      editor?.service.dispose();
+      editor = project = undefined;
+      snapshots.clear();
+    });
+  }
   const configFile = absolute('tsconfig.json');
-  const configText = sys.readFile(configFile);
-  const config = phase('config', () => {
+  const configText = project?.configText ?? sys.readFile(configFile);
+  const config = (action !== 'walk' && project?.config) || phase('config', () => {
     const parsed = ts.parseConfigFileTextToJson(configFile, configText);
     if (parsed.error) throw Error('Invalid project config');
     return ts.parseJsonConfigFileContent(parsed.config, sys, root, undefined, configFile);
@@ -247,7 +288,31 @@ async function request() {
   }
   metrics.roots = config.fileNames.length;
   const answer = { typescript: ts.version, snapshot: { target, configSha256: hash(configText) } };
-  if (mode === 'editor') {
+  if (action === 'narrow') {
+    answer.snapshot.sha256 = hash(sys.readFile(predicatePath));
+    answer.B = phase('B', () => narrow(config.options));
+  } else if (trial) {
+    if (project && action === 'walk' && JSON.stringify(config.fileNames) !== JSON.stringify(project.config.fileNames)) {
+      throw Error('Membership changed');
+    }
+    project = { configText, config };
+    const text = phase('proof', () => {
+      const contents = sys.readFile(predicatePath);
+      answer.snapshot.sha256 = contents === undefined ? null : hash(contents);
+      return contents;
+    });
+    if (action === 'compare') phase('compare', () => {
+      for (const [name, snapshot] of snapshots) {
+        if (sys.readFile(name) !== snapshot.getText(0, snapshot.getLength())) throw Error('Changed source');
+      }
+    });
+    answer.diagnostics = phase('diagnostics', () => diagnostics(config, text, answer.snapshot.sha256, snapshots));
+    const program = phase('acquire', () => editor.service.getProgram());
+    metrics.sources = program.getSourceFiles().length;
+    metrics.retainedSnapshots = snapshots.size;
+    answer.B = phase('B', () => candidate(program));
+    answer.A = phase('A', () => importers(program, metrics));
+  } else if (mode === 'editor') {
     const text = sys.readFile(predicatePath);
     answer.snapshot.sha256 = text === undefined ? null : hash(text);
     answer.diagnostics = phase('diagnostics', () => diagnostics(config, text, answer.snapshot.sha256));
@@ -280,6 +345,15 @@ async function request() {
 }
 
 async function main() {
+  if (mode === 'trial') {
+    const lines = createInterface({ input: process.stdin, crlfDelay: Infinity });
+    for await (const action of lines) {
+      if (!['reuse', 'fresh', 'gap', 'walk', 'compare', 'narrow'].includes(action)) throw Error('Invalid action');
+      await request(action);
+    }
+    editor?.service.dispose();
+    return;
+  }
   if (!['A', 'B', 'AB', 'editor'].includes(mode)) throw Error('Invalid mode');
   await request();
   if (mode === 'editor') {

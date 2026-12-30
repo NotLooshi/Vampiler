@@ -19,6 +19,27 @@ python bench/loop.py local
 
 Record host load, free memory, versions, timezone, power state, lockfile checksum, script revision and every exit. A fresh process does not imply a cold OS cache. Never overlap runs. If interrupted, quarantine the fixture and logs; re-provision rather than trusting an unfinished restore. Run `python bench/report.py RAW PARALLEL LOCAL` with the printed run directory names. Do not use `python -O`. This checks a specific **failing baseline**: retain unexpected outcomes, do not declare success on exit alone. File inventory, case counts and named failure multisets cannot exclude substitutions among passing cases. Full independent per-case comparison remains required. Keep logs, path-bearing JSON, dependency trees and machine details outside publication.
 
+## Pinned runtime and proof replay
+
+[Follow-up observations and exclusions](windows-proof.md). Reuse the above **clean**, exclusive fixture and original private raw folder (the argument `RAW` below). Keep Node 24.14.0 on PATH. Extract the verified official Node 20.14.0 x64 zip privately with its bundled npm intact. Use unused output directories; commands are sequential. Avoid PowerShell redirection of JSON through UTF-16.
+
+```powershell
+$pin = (Resolve-Path .private/node-v20.14.0-win-x64/node.exe).Path
+Push-Location .private/date-fns
+cmd /d /c "..\node-v20.14.0-win-x64\node.exe ..\..\bench\cases.cjs > ..\cases.json"
+cmd /d /c "..\node-v20.14.0-win-x64\node.exe ..\..\bench\resolution.cjs > ..\edges.json"
+Pop-Location
+python bench/runtime_cases.py canonical $pin
+python bench/verify_cases.py canonical RAW cases.json
+python bench/paired.py pairs $pin 0
+python bench/paired.py bundle $pin contend 0
+python bench/verify_cases.py canonical RAW cases.json bundle
+python bench/paired.py capped $pin 448
+python bench/paired.py pressure $pin 320
+```
+
+Stop on unexpected errors. The pressure trial can exhaust V8; retain partial frames and stderr, check restoration before any other use. The driver intentionally terminates a final pure query. `0` means no explicit old-space cap, **not** unlimited memory. `contend` adds both unfiltered checks on each edited arm. Save to `delivery` is local receipt after target comparison; `failure_seen_ns` is observation of the named failure line, validated afterwards, not the assertion's execution time. Durations use Python monotonic nanoseconds; Node phase and CPU intervals are local. Compare frames only within a block. A `gap` is a declared loss, not a working watcher. Never use the fixed membership or constant script versions on an unconstrained tree.
+
 ## Layers
 
 1. Raw: sequential unfiltered `npm run types` and `npm test` on clean, Sunday edit, restored. Fresh `npm run types -- --traceResolution` after moving the predicate and after restoring it. No test filters, changed isolation or replacement runner.
