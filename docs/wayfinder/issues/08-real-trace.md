@@ -2,7 +2,8 @@
 
 Type: task
 Label: wayfinder:task
-Status: open
+Status: claimed
+Assignee: NotLooshi
 Blocked by: 01, 05, 06
 
 ## Question
@@ -14,6 +15,8 @@ Can we obtain an authorized, revision-bound native Windows trace that separates 
 Include cold start versus cold filesystem state, warm no-op, edit, concurrent clients, competing tests, a resolver change, cancellation and idle. Follow the participating family from package and file discovery through feedback, verified completion and teardown. Distinguish service time from queueing and critical path from cumulative work. Account for CPU, bytes moved, private and shared memory, memory-time, pressure and tool effects; separate network/model delay. Rotate paired runs, retain variance, failures and raw evidence privately. Report unknowns rather than inventing missing host or application counters. No Vampiler implementation.
 
 ## Comments
+
+**Execution boundary.** Approved: disposable pinned checkout, npm ci, local instrumentation and deterministic consumers. Separate raw tools, orchestration/contention and simulated workloads. Only after all three, repeat with live Codex under separate quota approval, isolating model and network time. Keep identical requests and scorecard. No adaptive architecture decision.
 
 **Starting hypothesis.** Independent requests may rebuild project state that a warm owner already has. In the [brief’s synthetic experiment](../../../Vampiler-Codex-Megaprompt.md), switching from three parallel Node scans to one shared scan with separate analyses changed median elapsed time by 331 ms and sampled peak PSS by 113.68 MiB. Combining analyses changed them by a further 94 ms and 0.21 MiB. The first comparison changes both process and scan counts; no raw samples were supplied. It cannot price a retained index.
 
