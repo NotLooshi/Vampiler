@@ -3,39 +3,97 @@
 Read [Which real edit should Vampiler prove first?](../docs/wayfinder/issues/01-first-edit.md) and [What makes a finding safe to share?](../docs/wayfinder/issues/07-safe-answer.md). This is an experiment, not Vampiler. Use a private disposable directory with no other writers, generated inputs or editor overlays. Do not run third-party scripts without authorisation. These commands assume Windows x64, CPython 3.14, Git, npm and Node on PATH. From the repository root in PowerShell:
 
 ```powershell
-git clone --depth 1 --branch v4.1.0 https://github.com/date-fns/date-fns.git .private/date-fns
-Push-Location .private/date-fns
-if ((git rev-parse HEAD) -ne '313b902b9a72c64501074db9bc2b9897d2db5140') { throw 'Wrong fixture' }
-npm ci --no-fund --no-audit
-if ($LASTEXITCODE) { throw 'Install failed' }
-node ../../bench/replay.cjs
-node ../../bench/boundary.cjs
-node ../../bench/allocation.cjs
-Pop-Location
-python bench/loop.py raw
-python bench/loop.py parallel
-python bench/loop.py local
+& {
+    $ErrorActionPreference = 'Stop'
+    function Invoke-Checked($tool) {
+        & $tool @args
+        if ($LASTEXITCODE -ne 0) { throw "$tool $args failed (exit $LASTEXITCODE)" }
+    }
+
+    $fixture = Join-Path $PWD '.private/date-fns'
+    if (Test-Path -LiteralPath $fixture) { throw 'Fixture destination already exists' }
+    Invoke-Checked git clone --depth 1 --branch v4.1.0 https://github.com/date-fns/date-fns.git $fixture
+    $original = $PWD.Path
+    try {
+        Set-Location -LiteralPath $fixture
+        $root = Invoke-Checked git rev-parse --show-toplevel
+        if ((Get-Item -LiteralPath $root).FullName -ne $PWD.Path) { throw 'Wrong checkout root' }
+        $head = Invoke-Checked git rev-parse HEAD
+        if ($head -ne '313b902b9a72c64501074db9bc2b9897d2db5140') { throw 'Wrong fixture' }
+        if (Invoke-Checked git status --porcelain --untracked-files=all) { throw 'Dirty fixture' }
+        Invoke-Checked npm.cmd ci --no-fund --no-audit
+        Invoke-Checked node ../../bench/replay.cjs
+        Invoke-Checked node ../../bench/boundary.cjs
+        Invoke-Checked node ../../bench/allocation.cjs
+    } finally {
+        Set-Location -LiteralPath $original
+    }
+    Invoke-Checked python bench/loop.py raw
+    Invoke-Checked python bench/loop.py parallel
+    Invoke-Checked python bench/loop.py local
+}
 ```
+
+Run the block as one invocation. Stop on any setup or driver failure; never reuse or clear an existing destination. The driver records expected failing test exits as evidence, not setup failures.
 
 Record host load, free memory, versions, timezone, power state, lockfile checksum, script revision and every exit. A fresh process does not imply a cold OS cache. Never overlap runs. If interrupted, quarantine the fixture and logs; re-provision rather than trusting an unfinished restore. Run `python bench/report.py RAW PARALLEL LOCAL` with the printed run directory names. Do not use `python -O`. This checks a specific **failing baseline**: retain unexpected outcomes, do not declare success on exit alone. File inventory, case counts and named failure multisets cannot exclude substitutions among passing cases. Full independent per-case comparison remains required. Keep logs, path-bearing JSON, dependency trees and machine details outside publication.
 
 ## Pinned runtime and proof replay
 
-[Follow-up observations and exclusions](windows-proof.md). Reuse the above **clean**, exclusive fixture and original private raw folder (the argument `RAW` below). Keep Node 24.14.0 on PATH. Extract the verified official Node 20.14.0 x64 zip privately with its bundled npm intact. Use unused output directories; commands are sequential. Avoid PowerShell redirection of JSON through UTF-16.
+[Follow-up observations and exclusions](windows-proof.md). From the repository root, reuse the **clean**, exclusive fixture. Keep Node 24.14.0 on PATH. Extract the verified official Node 20.14.0 x64 zip privately with its bundled npm intact. Run this block as one invocation. At the prompt enter only the original `run-<seconds>` basename printed by `loop.py raw`, not `RAW`, a path or a parallel/local run. The block reserves a fresh `.private/replay-<basename>` directory. Never clear an earlier attempt to make room.
 
 ```powershell
-$pin = (Resolve-Path .private/node-v20.14.0-win-x64/node.exe).Path
-Push-Location .private/date-fns
-cmd /d /c "..\node-v20.14.0-win-x64\node.exe ..\..\bench\cases.cjs > ..\cases.json"
-cmd /d /c "..\node-v20.14.0-win-x64\node.exe ..\..\bench\resolution.cjs > ..\edges.json"
-Pop-Location
-python bench/runtime_cases.py canonical $pin
-python bench/verify_cases.py canonical RAW cases.json
-python bench/paired.py pairs $pin 0
-python bench/paired.py bundle $pin contend 0
-python bench/verify_cases.py canonical RAW cases.json bundle
-python bench/paired.py capped $pin 448
-python bench/paired.py pressure $pin 320
+& {
+    $ErrorActionPreference = 'Stop'
+    function Invoke-Checked($tool) {
+        & $tool @args
+        if ($LASTEXITCODE -ne 0) { throw "$tool $args failed (exit $LASTEXITCODE)" }
+    }
+
+    $raw = Read-Host 'Original raw run basename'
+    if ($raw -cnotmatch '\Arun-[0-9]+\z') { throw 'Invalid raw basename' }
+    foreach ($state in 'clean','edited','restored') {
+        $log = Get-Item -LiteralPath ".private/$raw/$state-test.log"
+        if ($log.PSIsContainer -or !$log.Length) { throw "Missing raw evidence for $state" }
+    }
+    $runtime = '.private/node-v20.14.0-win-x64'
+    $pin = (Get-Item -LiteralPath "$runtime/node.exe").FullName
+    if (!(Test-Path -LiteralPath "$runtime/node_modules/npm/bin/npm-cli.js" -PathType Leaf)) {
+        throw 'Missing bundled npm'
+    }
+    $out = "replay-$raw"
+    $original = $PWD.Path
+    try {
+        Set-Location -LiteralPath .private/date-fns
+        $root = Invoke-Checked git rev-parse --show-toplevel
+        if ((Get-Item -LiteralPath $root).FullName -ne $PWD.Path) { throw 'Wrong checkout root' }
+        $head = Invoke-Checked git rev-parse HEAD
+        if ($head -ne '313b902b9a72c64501074db9bc2b9897d2db5140') { throw 'Wrong fixture' }
+        if (Invoke-Checked git status --porcelain --untracked-files=all) { throw 'Dirty fixture' }
+        $node = '..\node-v20.14.0-win-x64\node.exe'
+        if ((Invoke-Checked cmd.exe /d /c "$node --version") -ne 'v20.14.0') { throw 'Wrong pin' }
+
+        New-Item -ItemType Directory -Path "../$out" | Out-Null
+        function Capture-Json($script, $file) {
+            # cmd redirects the original bytes; parse a copy without rewriting them.
+            Invoke-Checked cmd.exe /d /c "$node ..\..\bench\$script > ..\$out\$file"
+            Get-Content -LiteralPath "../$out/$file" -Raw -Encoding UTF8 | ConvertFrom-Json
+        }
+        $cases = Capture-Json cases.cjs cases.json
+        if (!$cases) { throw 'Missing cases' }
+        $edges = Capture-Json resolution.cjs edges.json
+        if (!$edges.rows -or !$edges.probes) { throw 'Missing resolution evidence' }
+    } finally {
+        Set-Location -LiteralPath $original
+    }
+    Invoke-Checked python bench/runtime_cases.py "$out/canonical" $pin
+    Invoke-Checked python bench/verify_cases.py "$out/canonical" $raw "$out/cases.json"
+    Invoke-Checked python bench/paired.py "$out/pairs" $pin 0
+    Invoke-Checked python bench/paired.py "$out/bundle" $pin contend 0
+    Invoke-Checked python bench/verify_cases.py "$out/canonical" $raw "$out/cases.json" "$out/bundle"
+    Invoke-Checked python bench/paired.py "$out/capped" $pin 448
+    Invoke-Checked python bench/paired.py "$out/pressure" $pin 320
+}
 ```
 
 Stop on unexpected errors. The pressure trial can exhaust V8; retain partial frames and stderr, check restoration before any other use. The driver intentionally terminates a final pure query. `0` means no explicit old-space cap, **not** unlimited memory. `contend` adds both unfiltered checks on each edited arm. Save to `delivery` is local receipt after target comparison; `failure_seen_ns` is observation of the named failure line, validated afterwards, not the assertion's execution time. Durations use Python monotonic nanoseconds; Node phase and CPU intervals are local. Compare frames only within a block. A `gap` is a declared loss, not a working watcher. Never use the fixed membership or constant script versions on an unconstrained tree.

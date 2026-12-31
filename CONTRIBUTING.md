@@ -39,6 +39,31 @@ For native experiments the starting environment is Windows x64 with Visual Studi
 
 Run experiments only on a disposable, authorized checkout. The harness can change files, execute project scripts and exhaust memory in pressure tests. Keep other writers out of the fixture and follow the recovery instructions if interrupted. Live model calls require separate approval. [V19](docs/implementation/issues/V19.md) is offline work.
 
+### Optional first exercise: review one import with Git and a text editor
+
+1. Use a separate disposable checkout of `date-fns/date-fns` at the [fixture commit](docs/implementation/reference.md). Confirm `git rev-parse HEAD` matches the full pin. Skip the benchmark setup: install nothing and run no project scripts.
+2. Open `src/differenceInBusinessDays/index.ts`. Count UTF-16 code units from column 1 on the `isWeekend` import line. Include both quotes and stop just after the closing quote. Compare with the [importer table](docs/implementation/reference.md#reader-a): `6:27–6:50` (exclusive end).
+3. Insert one comment line at the top of the editor buffer. Both endpoints should move to `7:27–7:50`. An end still at `6:50` is wrong even if the start moved. Discard the edit and recheck the original span.
+
+Share only the fixture commit, relative path, expected and observed spans, and any discrepancy. This checks one location, not module resolution or completeness. It cannot close [List every direct importer at its current location](docs/implementation/issues/V02.md).
+
+## Working with Blood
+
+For Blood contributions, including probes, follow the [official v0.0.26 skill](https://github.com/anomalyco/blood/blob/v0.0.26/skills/blood/SKILL.md). You can read it directly. For local agent discovery, copy the [whole skill directory](https://github.com/anomalyco/blood/tree/v0.0.26/skills/blood) and [upstream licence](https://github.com/anomalyco/blood/blob/v0.0.26/LICENSE) into `~/.agents/skills/blood/`. Verify the release commit against [our pin](docs/wayfinder/research/blood-evidence.md). Avoid overwriting a different version.
+
+Run the relevant `blood test` while iterating. Before handoff run `blood check`, `blood lint` and, for binaries, `blood build` on the affected target. Report the version, commands, executed cases, failures and any missing checks. A selected test can miss the entry point, so exercise the binary too.
+
+Blood can [replay a previous pass](https://github.com/anomalyco/blood/blob/v0.0.26/compiler/drive/test_run/verdicts.blood#L1-L11). When demonstrating fresh execution, set `BLOOD_NO_VERDICT_CACHE=1` for the test process only and verify the execution record. This can refresh stored verdicts. Use an isolated fixture and retain the failing control.
+
+### Windows native preflight
+
+This checks the Blood toolchain, not Vampiler. Use an x64 C++ build environment with SDK/UCRT headers and libraries, Clang 16+ and `lld-link.exe`. The [later isolated Windows probe](docs/implementation/reference.md#what-the-probes-support) used LLVM 21.1.8; the earlier release research covered upstream evidence only.
+
+1. Create `SHA256SUMS.txt` locally as one plain ASCII line: the [independently recorded SHA-256](docs/wayfinder/research/blood-evidence.md), exactly two spaces, then `blood-0.0.26-windows-x86_64.zip` without a directory. Separately hash the downloaded ZIP and stop if it differs from the recorded digest. Never use the download to generate the expected value.
+   Extraction alone does not create the installed store selector. Run the [pinned PowerShell installer](https://github.com/anomalyco/blood/blob/5e39bf1df33b6f948a10ad29dc8060682bf0233d/tools/install/install.ps1#L2509-L2585) with `-ArchivePath` pointing to the local ZIP, `-ChecksumsPath` to your local `SHA256SUMS.txt`, `-ExpectedSha256` set to the recorded digest, `-InstallRoot` set to a fresh disposable directory outside the checkout, and `-NoPathUpdate -SkipDoctor`.
+2. Under that root, read `share/blood/std-store.current`. Require the named directory under `share/blood/` to contain a `sysroot.k2` byte-identical to the ZIP’s `share/blood/std-store/sysroot.k2`. Stop on absence or mismatch; do not guess a directory. Use that installation’s `bin/blood.exe` by full path for `blood` below, without a store override.
+3. Recreate the [upstream smoke fixture](https://github.com/anomalyco/blood/blob/5e39bf1df33b6f948a10ad29dc8060682bf0233d/.github/workflows/windows.yml#L1854-L1910) in a separate empty directory outside the checkout. From the fixture root, run `blood --json build app.main -o app.exe` (exit 0), then launch `.\app.exe` directly (expected exit **37**). Run `blood --json test src/main_tests.blood` and require exit 0 with **one native test executed, one passed, zero failed**. Listing a test is not execution.
+
 ## Show that the change works
 
 - Keep each PR focused on one observable outcome. Explain what the user can do and what would disprove your approach.

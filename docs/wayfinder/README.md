@@ -4,13 +4,13 @@
 
 A research ticket ends with a decision. “Keep the existing tool” is a useful result if the evidence supports it. A V-numbered issue delivers or validates behavior. The two queues answer different questions.
 
-The first seven decisions are recorded. The ten original investigations from 08 through 17 remain in the tracker. Questions 18 through 46 cover the wider roadmap. The issue files are authoritative. Update this index when status or dependencies change.
+The first seven decisions are recorded. The ten original investigations from 08 through 17 remain in the tracker. Questions 18 through 48 cover the wider roadmap. The issue files are authoritative. Update this index when status or dependencies change.
 
 ## Picking up work
 
 Read the [claim rules](map.md#notes) before starting. Resume an assigned investigation first. Otherwise take the first eligible unassigned issue in filename order and coordinate the claim on current main before doing the work. Every ID in **Needs** must be resolved. A dependency-free proposal still needs a claim. A question about a product choice requires a live decision with the maintainer.
 
-At this revision [the Windows trace](issues/08-real-trace.md) is claimed. The first eligible unassigned question is [the native Blood boundary](issues/10-blood-build.md). The [isolated probe](../implementation/reference.md#what-the-probes-support) supplies evidence for that review. Preserve the limits of the original [upstream finding](issues/04-blood-evidence.md). Do not rerun a probe merely because the tracker predates it.
+At this revision [the Windows trace](issues/08-real-trace.md) and [the native Blood boundary](issues/10-blood-build.md) are claimed. The first eligible unassigned question is [What should a vamp invocation promise?](issues/15-invocation.md). It requires a live maintainer decision.
 
 ## Established starting points
 
@@ -30,7 +30,7 @@ At this revision [the Windows trace](issues/08-real-trace.md) is claimed. The fi
 |---|---|---|---|
 | 08 | [Capture one real development loop from checkout to idle](issues/08-real-trace.md) | claimed | 01, 05, 06 |
 | 09 | [Which measured cost should disappear first?](issues/09-first-cost.md) | open | 07, 08 |
-| 10 | [Establish the native Blood build boundary](issues/10-blood-build.md) | open | 04 |
+| 10 | [Establish the native Blood build boundary](issues/10-blood-build.md) | claimed | 04 |
 | 11 | [When may Vampiler replace a project operation?](issues/11-authority.md) | open | 07, 08 |
 | 12 | [Who owns each fact, and which representations can disappear?](issues/12-ownership.md) | open | 09, 10, 11, 17 |
 | 13 | [When should reusable state stop existing?](issues/13-lifetime.md) | open | 09, 17 |
@@ -97,6 +97,15 @@ At this revision [the Windows trace](issues/08-real-trace.md) is claimed. The fi
 | 44 | [Which configurations can we promise to support?](issues/44-support.md) | open | 16, 18 |
 | 45 | [Can a developer explain a slow result without exposing their project?](issues/45-diagnostics.md) | open | 15, 05 |
 | 46 | [What would justify a supported release beyond the first fixture?](issues/46-release.md) | open | 35, 44, 45 |
+
+## Blood component reuse
+
+[When can Blood stop after an edit?](research/blood-compiler.md) separates compiler techniques from components we could call directly. Both comparisons below are optional experiments before adopting a dependency.
+
+| ID | Question | Status | Needs |
+|---|---|---|---|
+| 47 | [Can Blood's query types describe one import answer?](issues/47-query-types.md) | open | 10, 23 |
+| 48 | [Can SingleFlight share one lookup without coupling cancellations?](issues/48-single-flight.md) | open | 10, 14, 21 |
 
 ## Evidence checklist
 

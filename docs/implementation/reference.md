@@ -12,7 +12,9 @@ Use a disposable, authorized native Windows x64 checkout of date-fns 4.1.0 at `3
 | S1 | Remove Sunday from the weekend predicate, keeping Saturday | 0 | 1 | 3137 / 20 / 1 |
 | S2 | Restore original bytes after S1 | 0 | 0 | 3157 / 0 / 1 |
 
-These are reference observations for `npm run types` followed by unfiltered `npm test`. Keep original discovery, isolation, configuration, outputs and effects. Independently record writer order, starts, exits, case identities including duplicates, declared skips and received results. The total of 3,158 reported slots at each revision cannot prove every body ran. [Execution credit](issues/V12.md) defines the missing proof.
+All three rows come from the [Node 20.14.0 replay](../../bench/windows-proof.md) with npm 10.7.0. The [replay driver](../../bench/runtime_cases.py#L13-L38) kept `npm run types` unchanged but ran the unfiltered suite with `npm test -- --reporter=default --reporter=json --outputFile=<report>`, adding a report file. The [original Windows capture](../../bench/windows-sunday.md) ran [both commands unchanged](../../bench/loop.py#L17-L18) on Node 24.14.0 with npm 11.9.0; tests failed on all three revisions. Neither establishes plain `npm test` results on Node 20.
+
+[Report both original project checks on a requested revision](issues/V03.md) requires `npm run types` then `npm test` once each, without extra arguments. Keep original discovery, isolation, configuration, outputs and effects. Independently record writer order, starts, exits, case identities including duplicates, declared skips and received results. The total of 3,158 reported slots at each revision cannot prove every body ran. [Execution credit](issues/V12.md) defines the missing proof.
 
 ## Reader A
 
