@@ -1,6 +1,6 @@
 # Vampiler
 
-**Drains your Blood, not your RAM.**
+**Feeds on Blood, not RAM.**
 
 Vampiler aims to give your editor, terminal and coding agents a way to share work on the same JavaScript or TypeScript project. It runs locally by design. **The first workflow is specified. There is no Vampiler CLI to install yet.**
 
