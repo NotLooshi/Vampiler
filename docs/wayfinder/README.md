@@ -4,13 +4,13 @@
 
 A research ticket ends with a decision. “Keep the existing tool” is a useful result if the evidence supports it. A V-numbered issue delivers or validates behavior. The two queues answer different questions.
 
-The first seven decisions are recorded. The ten original investigations from 08 through 17 remain in the tracker. Questions 18 through 48 cover the wider roadmap. The issue files are authoritative. Update this index when status or dependencies change.
+Eight questions are resolved, including the native build review in the original 08 through 17 group. Questions 18 through 48 cover the wider roadmap. The issue files are authoritative. Update this index when status or dependencies change.
 
 ## Picking up work
 
 Read the [claim rules](map.md#notes) before starting. Resume an assigned investigation first. Otherwise take the first eligible unassigned issue in filename order and coordinate the claim on current main before doing the work. Every ID in **Needs** must be resolved. A dependency-free proposal still needs a claim. A question about a product choice requires a live decision with the maintainer.
 
-At this revision [the Windows trace](issues/08-real-trace.md) and [the native Blood boundary](issues/10-blood-build.md) are claimed. The first eligible unassigned question is [What should a vamp invocation promise?](issues/15-invocation.md). It requires a live maintainer decision.
+At this revision [the Windows trace](issues/08-real-trace.md) is claimed. The [native Blood boundary](issues/10-blood-build.md#answer) is resolved for the isolated Windows fixture. The first eligible unassigned question is [What should a vamp invocation promise?](issues/15-invocation.md). It requires a live maintainer decision.
 
 ## Established starting points
 
@@ -30,7 +30,7 @@ At this revision [the Windows trace](issues/08-real-trace.md) and [the native Bl
 |---|---|---|---|
 | 08 | [Capture one real development loop from checkout to idle](issues/08-real-trace.md) | claimed | 01, 05, 06 |
 | 09 | [Which measured cost should disappear first?](issues/09-first-cost.md) | open | 07, 08 |
-| 10 | [Establish the native Blood build boundary](issues/10-blood-build.md) | claimed | 04 |
+| 10 | [Establish the native Blood build boundary](issues/10-blood-build.md) | resolved | 04 |
 | 11 | [When may Vampiler replace a project operation?](issues/11-authority.md) | open | 07, 08 |
 | 12 | [Who owns each fact, and which representations can disappear?](issues/12-ownership.md) | open | 09, 10, 11, 17 |
 | 13 | [When should reusable state stop existing?](issues/13-lifetime.md) | open | 09, 17 |
@@ -122,7 +122,6 @@ At this revision [the Windows trace](issues/08-real-trace.md) and [the native Bl
 |---|---|---|
 | [Trace](issues/08-real-trace.md) | Separate the local record from missing callback identity, coherent acquisition, helper accounting and actual agent results. | [Execution credit](../implementation/issues/V12.md), [local baseline](../implementation/issues/V14.md), [live comparison](../implementation/issues/V20.md) |
 | [Cost priority](issues/09-first-cost.md) | Pick the first removable cost and set regression limits against a measured baseline. | [Comparison criteria](../implementation/issues/V14.md) |
-| [Native build](issues/10-blood-build.md) | Review the pinned native build, rejecting control, streaming and cancellation evidence with its host limits. | [Original check receipts](../implementation/issues/V03.md) |
 | [Authority](issues/11-authority.md) | Decide which claims are advisory and which require original execution or refusal. | [Proof loss](../implementation/issues/V08.md) |
 | [Ownership](issues/12-ownership.md) | Name the actual owner and last user of each representation on both paths. | [Local demonstration](../implementation/issues/V13.md) |
 | [Lifetime](issues/13-lifetime.md) | Decide what survives the last reader, pressure or restart. | [Workspace retention](../implementation/issues/V16.md) |

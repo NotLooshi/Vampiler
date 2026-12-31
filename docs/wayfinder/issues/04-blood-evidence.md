@@ -13,4 +13,6 @@ Identify the smallest independent build check and which missing capability would
 
 ## Answer
 
+The original upstream-only finding follows. See the later [native Windows review](10-blood-build.md#answer) for local execution and its limits.
+
 [Blood 0.0.26 on native Windows: release evidence and open gates](../research/blood-evidence.md) ties the experimental x64 archive to a successful upstream packaged-CLI check. The tag exposes scoped scratch, filesystem access, grouped streaming children and C interop; neither local builds nor cancellation under contention are verified. Reproduce the exit-37 check independently before testing grouped cleanup and early output alongside full verification. A reproducible native build failure with prerequisites met reopens the pin; a process-control gap warrants an adapter comparison.

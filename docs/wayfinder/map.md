@@ -25,7 +25,7 @@ Choose a defensible, local-first, Blood-native architecture for concurrent JS/TS
 
 - [Can a warm TypeScript project answer without a second index?](issues/02-warm-owner.md): TypeScript 5.9.3 can return candidate spans, not proof of all direct imports for a particular dirty snapshot.
 - [Can Windows prove freshness without another directory walk?](issues/03-windows-freshness.md): Notifications and journal records can narrow rechecks; neither silence nor a live walk proves a coherent snapshot.
-- [What can pinned Blood substantiate on native Windows?](issues/04-blood-evidence.md) established upstream release evidence. A [later isolated local probe](../implementation/reference.md#what-the-probes-support) demonstrated compilation, streaming and cancellation under controlled conditions. [Native boundary review](issues/10-blood-build.md) remains open.
+- [What can pinned Blood substantiate on native Windows?](issues/04-blood-evidence.md) established upstream release evidence. A [later isolated local probe](../implementation/reference.md#what-the-probes-support) demonstrated compilation, streaming and cancellation under controlled conditions. [Establish the native Blood build boundary](issues/10-blood-build.md#answer) confirms native execution and scoped supervision on one Windows x64 host. Independent project verification stays with the original commands.
 - [How can Windows account for the whole tool family?](issues/05-windows-accounting.md): Job totals include exited members but miss outside helpers; summed working sets are not unique RAM or Linux PSS.
 - [Where can concurrent Codex requests actually meet?](issues/06-codex-boundary.md): Codex CLI 0.174.0 can pool eligible local MCP connections, not automatically coalesce project checks across sessions.
 
