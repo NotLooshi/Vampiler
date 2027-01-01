@@ -6,6 +6,8 @@ Vampiler aims to give your editor, terminal and coding agents a way to share wor
 
 [Where to start](#where-to-start) · [Roadmap](docs/roadmap.md) · [20 delivery issues](docs/implementation/README.md) · [Research queue](docs/wayfinder/README.md) · [Contribute](CONTRIBUTING.md) · [MITNC 1.1](LICENSE)
 
+**Try an experiment.** [Compare Gush, npm, Node, tsb and TypeScript on Linux](bench/package-probe.md). Two packages kept the same names, versions and parent chains while one import switched files and broke a type check. Can you find another edit that would fool a cache?
+
 ## Why build it?
 
 You save one file. Your editor checks it, two agents look for affected code, and a test runner starts more workers. Several processes can end up reading the same files, following the same imports and keeping separate copies of the project in RAM.
