@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="744" viewBox="0 0 920 744" role="img" aria-labelledby="title desc">
+  <title id="title">Vampiler research · Six component experiments</title>
+  <desc id="desc">Grey shows the baseline. Maroon shows the alternative. Each panel starts at zero with an independent scale. See the linked results table for the comparisons and limitations.</desc>
+  <style>
+    text { font-family: "Segoe UI", Arial, sans-serif; font-size: 17px; fill: #201d22 }
+    .head { font-size: 23px; font-weight: 700 }
+    .stat { font-size: 24px; font-weight: 700; fill: #800f2e; text-anchor: end }
+    .value { font-weight: 600; text-anchor: end }
+    .note { font-size: 16px; fill: #56535a }
+    .white { fill: white }
+    .red { fill: #800f2e }
+  </style>
+  <rect width="920" height="744" rx="16" fill="#f3f1ef"/>
+  <path fill="#1f1c21" d="M0 16Q0 0 16 0H904Q920 0 920 16V70H0Z"/>
+  <path fill="#d44460" d="M23 18h17l-8 36zM43 18h17l-8 26z"/>
+  <text class="head white" x="76" y="43">Six component experiments</text>
+  <text class="white" x="896" y="42" text-anchor="end">Shorter bars are better</text>
+  <g transform="translate(14 84)">
+    <rect width="439" height="206" rx="12" fill="white"/>
+    <text class="head" x="19" y="32">Node.js</text>
+    <text class="stat" x="420" y="32">1.81×</text>
+    <text class="note" x="19" y="58">Resolve two imports from different folders</text>
+    <text x="19" y="88">Two processes</text>
+    <text class="value" x="420" y="88">122.26 ms</text>
+    <rect x="19" y="96" width="401.00" height="13" rx="1" fill="#797981"/>
+    <text x="19" y="136">One process</text>
+    <text class="value red" x="420" y="136">67.37 ms</text>
+    <rect x="19" y="144" width="220.96" height="13" rx="1" fill="#800f2e"/>
+    <text class="note" x="19" y="188">Linux · Median of 12 pairs</text>
+  </g>
+  <g transform="translate(467 84)">
+    <rect width="439" height="206" rx="12" fill="white"/>
+    <text class="head" x="19" y="32">Vitest</text>
+    <text class="stat" x="420" y="32">1.96×</text>
+    <text class="note" x="19" y="58">Run 21 tests across two date-fns files</text>
+    <text x="19" y="88">Two commands</text>
+    <text class="value" x="420" y="88">11.60 s</text>
+    <rect x="19" y="96" width="401.00" height="13" rx="1" fill="#797981"/>
+    <text x="19" y="136">One command</text>
+    <text class="value red" x="420" y="136">5.93 s</text>
+    <rect x="19" y="144" width="204.97" height="13" rx="1" fill="#800f2e"/>
+    <text class="note" x="19" y="188">Windows · Median of 12 pairs</text>
+  </g>
+  <g transform="translate(14 304)">
+    <rect width="439" height="206" rx="12" fill="white"/>
+    <text class="head" x="19" y="32">npm vs Gush</text>
+    <text class="stat" x="420" y="32">135.32×</text>
+    <text class="note" x="19" y="58">Explain two installed copies of one package</text>
+    <text x="19" y="88">npm explain</text>
+    <text class="value" x="420" y="88">688.33 ms</text>
+    <rect x="19" y="96" width="401.00" height="13" rx="1" fill="#797981"/>
+    <text x="19" y="136">gush why</text>
+    <text class="value red" x="420" y="136">5.09 ms</text>
+    <rect x="19" y="144" width="2.96" height="13" rx="1" fill="#800f2e"/>
+    <text class="note" x="19" y="188">Linux · 12 pairs · No package installation</text>
+  </g>
+  <g transform="translate(467 304)">
+    <rect width="439" height="206" rx="12" fill="white"/>
+    <text class="head" x="19" y="32">tsc vs tsb</text>
+    <text class="stat" x="420" y="32">37.78×</text>
+    <text class="note" x="19" y="58">Type-check one file without emitting code</text>
+    <text x="19" y="88">tsc</text>
+    <text class="value" x="420" y="88">1,070.32 ms</text>
+    <rect x="19" y="96" width="401.00" height="13" rx="1" fill="#797981"/>
+    <text x="19" y="136">tsb</text>
+    <text class="value red" x="420" y="136">28.33 ms</text>
+    <rect x="19" y="144" width="10.61" height="13" rx="1" fill="#800f2e"/>
+    <text class="note" x="19" y="188">Linux · 12 pairs · One diagnostic tested</text>
+  </g>
+  <g transform="translate(14 524)">
+    <rect width="439" height="206" rx="12" fill="white"/>
+    <text class="head" x="19" y="32">TypeScript feedback</text>
+    <text class="stat" x="420" y="32">12.68×</text>
+    <text class="note" x="19" y="58">From save to an explanation of a failing test</text>
+    <text x="19" y="88">Rebuild worker</text>
+    <text class="value" x="420" y="88">18.89 s</text>
+    <rect x="19" y="96" width="401.00" height="13" rx="1" fill="#797981"/>
+    <text x="19" y="136">Keep worker warm</text>
+    <text class="value red" x="420" y="136">1.49 s</text>
+    <rect x="19" y="144" width="31.63" height="13" rx="1" fill="#800f2e"/>
+    <text class="note" x="19" y="188">Windows · Best of 4 pairs · 47.6% more idle RAM</text>
+  </g>
+  <g transform="translate(467 524)">
+    <rect width="439" height="206" rx="12" fill="white"/>
+    <text class="head" x="19" y="32">Worker RAM</text>
+    <text class="stat" x="420" y="32">32.5% less</text>
+    <text class="note" x="19" y="58">Mean private memory before saving an edit</text>
+    <text x="19" y="88">Separate analysis</text>
+    <text class="value" x="420" y="88">1,069.43 MiB</text>
+    <rect x="19" y="96" width="401.00" height="13" rx="1" fill="#797981"/>
+    <text x="19" y="136">Shared analysis</text>
+    <text class="value red" x="420" y="136">721.54 MiB</text>
+    <rect x="19" y="144" width="270.55" height="13" rx="1" fill="#800f2e"/>
+    <text class="note" x="19" y="188">Windows · 2 runs per setup · Workers only</text>
+  </g>
+</svg>

@@ -2,11 +2,17 @@
 
 **Feeds on Blood, not RAM.**
 
-Vampiler aims to give your editor, terminal and coding agents a way to share work on the same JavaScript or TypeScript project. It runs locally by design. **The first workflow is specified. There is no Vampiler CLI to install yet.**
+We’re building a local engine in [Blood](https://github.com/anomalyco/blood) so your editor, terminal and coding agents can share the work of analysing a JavaScript or TypeScript project.
 
-[Where to start](#where-to-start) · [Roadmap](docs/roadmap.md) · [20 delivery issues](docs/implementation/README.md) · [Research queue](docs/wayfinder/README.md) · [Contribute](CONTRIBUTING.md) · [MITNC 1.1](LICENSE)
+[Run an experiment](bench/package-probe.md) · [Results and methods](bench/components.md) · [Pick a first task](#where-to-start) · [Roadmap](docs/roadmap.md) · [Contribute](CONTRIBUTING.md) · [MITNC 1.1](LICENSE)
 
-**Try an experiment.** [Compare Gush, npm, Node, tsb and TypeScript on Linux](bench/package-probe.md). Two packages kept the same names, versions and parent chains while one import switched files and broke a type check. Can you find another edit that would fool a cache?
+**Research preview.** These experiments measure individual tools. There’s no Vampiler CLI or end-to-end speed result yet.
+
+![Six component experiments comparing two ways to run Node.js and Vitest, npm with Gush, tsc with tsb, and the cost of keeping or sharing TypeScript workers.](bench/components.svg)
+
+*Each panel has its own scale. The first four compare median times across 12 pairs each. The last two are separate Windows experiments. [Read the results as text](bench/components.md).*
+
+**Try it yourself.** [Change one package export on Linux](bench/package-probe.md) and see why the same dependency tree can produce a different type error.
 
 ## Why build it?
 
