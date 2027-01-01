@@ -4,7 +4,7 @@
 
 Vampiler aims to give your editor, terminal and coding agents a way to share work on the same JavaScript or TypeScript project. It runs locally by design. **The first workflow is specified. There is no Vampiler CLI to install yet.**
 
-[Roadmap](docs/roadmap.md) · [20 delivery issues](docs/implementation/README.md) · [Research queue](docs/wayfinder/README.md) · [Contribute](CONTRIBUTING.md) · [MITNC 1.1](LICENSE)
+[Where to start](#where-to-start) · [Roadmap](docs/roadmap.md) · [20 delivery issues](docs/implementation/README.md) · [Research queue](docs/wayfinder/README.md) · [Contribute](CONTRIBUTING.md) · [MITNC 1.1](LICENSE)
 
 ## Why build it?
 
@@ -72,13 +72,16 @@ Our target is **1.8× speed for up to 20% more memory** on comparable, correct w
 
 ## Where to start
 
-The first three issues can be tackled independently. Pick the one closest to your experience.
+New here? Try the [first exercise](CONTRIBUTING.md#optional-first-exercise-review-one-import-with-git-and-a-text-editor). Use Git and a text editor to check how an import moves when you add a comment. This gives you a small example to test against V02.
+
+Four tickets have no prerequisites. Check the ticket for an assignee and [coordinate your work](CONTRIBUTING.md#choose-work-and-coordinate) before starting.
 
 | If you enjoy… | Start here |
 |---|---|
 | Tracing behavior through source code | [V01 · Explain a downstream failure before the suite finishes](docs/implementation/issues/V01.md) |
 | TypeScript tooling and module resolution | [V02 · List every direct importer at its current location](docs/implementation/issues/V02.md) |
 | Blood, Windows and process management | [V03 · Report both original project checks](docs/implementation/issues/V03.md) |
+| Testing privacy and quota limits with synthetic data | [V19 · Check benchmark safeguards offline](docs/implementation/issues/V19.md) |
 
 Prefer research? Browse the [open questions](docs/wayfinder/README.md). Find a case where an answer could go stale, challenge a benchmark assumption, or improve a reproduction step. The [contributor guide](CONTRIBUTING.md) explains how to coordinate work and what evidence to include.
 

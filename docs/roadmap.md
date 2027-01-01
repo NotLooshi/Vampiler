@@ -37,6 +37,10 @@ Test [dependency tracking](wayfinder/issues/23-dependency-kinds.md), [incrementa
 
 ### 6 · Test the boundary of the JS and TS toolchain
 
+For example, after `npm ci`, two tools might walk the same installed packages. Test whether the second walk can disappear and whether a changed workspace link forces a fresh lookup. The [package discovery study](wayfinder/issues/19-checkout.md) leaves installation, linking and lifecycle scripts with the package manager.
+
+Likewise, a native helper might save a Node startup while the app still runs on its declared runtime. An independent package manager or a general Node.js replacement would require a separate proposal and compatibility evidence. Neither is a planned deliverable in the first workflow.
+
 Investigate [Node and Bun launch costs](wayfinder/issues/29-runtime.md), [project type checks](wayfinder/issues/30-type-checking.md), [lint and format](wayfinder/issues/31-lint-format.md), [builds and hot reload](wayfinder/issues/32-build-server.md), [test discovery](wayfinder/issues/33-test-discovery.md), [browser workers](wayfinder/issues/34-browser-workers.md) and [CI](wayfinder/issues/35-ci.md).
 
 **Decision:** for each operation, keep it unchanged, tune it, share a pure prerequisite or replace a proven subset. Compare against the best compatible configuration. Require the same diagnostics, outputs, effects and test obligations. A related-test suggestion cannot discharge a full test request.
