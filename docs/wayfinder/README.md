@@ -4,7 +4,7 @@
 
 A research ticket ends with a decision. “Keep the existing tool” is a useful result if the evidence supports it. A V-numbered issue delivers or validates behavior. The two queues answer different questions.
 
-Eight questions are resolved, including the native build review in the original 08 through 17 group. Questions 18 through 48 cover the wider roadmap. The issue files are authoritative. Update this index when status or dependencies change.
+Eight questions are resolved, including the native build review in the original 08 through 17 group. Questions 18 through 49 cover the wider roadmap. The issue files are authoritative. Update this index when status or dependencies change.
 
 ## Picking up work
 
@@ -100,12 +100,13 @@ At this revision [the Windows trace](issues/08-real-trace.md) is claimed. The [n
 
 ## Blood component reuse
 
-[When can Blood stop after an edit?](research/blood-compiler.md) separates compiler techniques from components we could call directly. Both comparisons below are optional experiments before adopting a dependency.
+[When can Blood stop after an edit?](research/blood-compiler.md) separates compiler techniques from components we could call directly. The [Gush and BloodC review](research/blood-package-tools.md) covers package explanations and verification failures. The [bloody-tsc and tsb comparison](research/blood-typescript-tools.md) covers editor handover and import extraction. These comparisons do not commit us to a dependency.
 
 | ID | Question | Status | Needs |
 |---|---|---|---|
 | 47 | [Can Blood's query types describe one import answer?](issues/47-query-types.md) | open | 10, 23 |
 | 48 | [Can SingleFlight share one lookup without coupling cancellations?](issues/48-single-flight.md) | open | 10, 14, 21 |
+| 49 | [Can Gush explain one installed dependency without another tree walk?](issues/49-package-explanation.md) | open | 19, 20 |
 
 ## Evidence checklist
 

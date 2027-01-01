@@ -17,6 +17,7 @@ Pin each resolver. Exercise conditional exports, type-only edges, ESM versus Com
 
 ## Acceptance criteria
 
+- [ ] Reproduce the [same-listing control](../research/blood-package-tools.md#local-counterexamples). Toggle only the installed package's export target and restore it. Require the current target from each resolver even if the package name, version and listing stay equal.
 - [ ] For every caller record ordered probes, misses, configuration, package identity and selected target. Compare separately with fresh type, build and runtime answers using controlled inert fixtures.
 - [ ] Keep separate answers where consumers disagree. Treat an unobserved dynamic edge as unknown. Reject reuse that returns the right path under the wrong conditions.
 - [ ] Follow the [evidence checklist](../README.md#evidence-checklist). Record the decision, the limits of the evidence and the next step here. Link a sanitized report or a reproducible negative result.

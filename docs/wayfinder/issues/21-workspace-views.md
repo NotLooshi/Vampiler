@@ -17,6 +17,7 @@ Use the same commit with different file bytes, generated inputs, root settings a
 
 ## Acceptance criteria
 
+- [ ] Test in-place writes and replacement separately against a [hard-linked package and independent copy](../research/blood-package-tools.md#local-counterexamples) in disposable roots. Verify both views after each operation. A distinct path alone cannot establish independent bytes.
 - [ ] Log which version each recipient could observe, the cost of acquiring it, writer delay, and every invalidation or refusal. Include an identical-content case where disclosure rights differ.
 - [ ] Reject even transient cross-delivery. If a coherent view cannot be established, narrow support to controlled inputs and decline overlapping pins.
 - [ ] Follow the [evidence checklist](../README.md#evidence-checklist). Record the decision, the limits of the evidence and the next step here. Link a sanitized report or a reproducible negative result.

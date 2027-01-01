@@ -17,6 +17,7 @@ Compare an explicit reader, a supported editor protocol and an opt-in extension 
 
 ## Acceptance criteria
 
+- [ ] Adapt the [bloody-tsc handover](../research/blood-typescript-tools.md). Change an unsaved buffer and a closed dependency during worker replacement. Delay an old reply until the new worker is serving. Compare with a fresh owner and reject obsolete delivery. Charge both workers' simultaneous memory and compare with a simple restart.
 - [ ] Compare complete spans, diagnostics and revision attribution against an independent view. Count extra programs, copied buffers, round trips, input latency and retained bytes after disconnect.
 - [ ] Keep editor diagnostics independent if completeness, access or snapshot identity is missing. Drop the extension if no meaningful work disappears.
 - [ ] Follow the [evidence checklist](../README.md#evidence-checklist). Record the decision, the limits of the evidence and the next step here. Link a sanitized report or a reproducible negative result.
