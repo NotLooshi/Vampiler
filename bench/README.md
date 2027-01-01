@@ -1,5 +1,7 @@
 # Native Windows development-loop experiment
 
+For the separate offline Linux comparison, see [Gush placement and tsb diagnostics](package-probe.md).
+
 Read [Which real edit should Vampiler prove first?](../docs/wayfinder/issues/01-first-edit.md) and [What makes a finding safe to share?](../docs/wayfinder/issues/07-safe-answer.md). This is an experiment, not Vampiler. Use a private disposable directory with no other writers, generated inputs or editor overlays. Do not run third-party scripts without authorisation. These commands assume Windows x64, CPython 3.14, Git, npm and Node on PATH. From the repository root in PowerShell:
 
 ```powershell

@@ -1,5 +1,7 @@
 # Two Blood TypeScript compilers as comparators
 
+**Follow-up.** [Compare released tsb with TypeScript](../../../bench/package-probe.md). The same report separates the Windows source test from the Linux CLI run.
+
 **2027-01-01 · Source review only.** Inspected default-branch snapshots with `git clone --depth 1`, `git rev-parse HEAD`, `git grep -n` and line reads. No compiler or test ran. Neither snapshot establishes compatibility with Vampiler's [native Blood build](../issues/10-blood-build.md), the project's TypeScript version or a speedup on Windows. Keep project commands responsible for [verified completion](../issues/01-first-edit.md).
 
 ## smolcars/bloody-tsc · Can an editor keep working through worker replacement?

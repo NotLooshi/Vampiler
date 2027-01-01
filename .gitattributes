@@ -1,2 +1,3 @@
 Vampiler-Codex-Megaprompt.md -text
 LICENSE text eol=lf
+bench/package-probe.test.sh text eol=lf

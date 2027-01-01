@@ -1,5 +1,7 @@
 # What can Vampiler borrow from Gush and BloodC?
 
+**Follow-up.** [Run the Gush and tsb comparison](../../../bench/package-probe.md). Both parent chains stayed the same through an export change and restoration.
+
 **Start with read-only package explanations and tests of the verifier itself.** Keep the project's installer, resolver and checks authoritative. Compare the two [TypeScript projects](blood-typescript-tools.md) separately. This source review adds no package, runtime, background service or supported platform. Neither Gush nor BloodC was executed here.
 
 ## Gush package placement and source resolution
