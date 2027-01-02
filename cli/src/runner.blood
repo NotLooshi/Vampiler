@@ -1,0 +1,67 @@
+namespace vamp
+
+// Use the bundled npm entry point on Windows. Never ask cmd.exe to resolve a
+// project-local npm.cmd ahead of the caller's selected toolchain.
+priv fn npm_command() -> Option<std.sys.Command> needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    if std.os.windows() {
+        let base = std.sys.Env.var("ProgramFiles").unwrap_or("C:\\Program Files")
+        let dir = std.sys.Env.var("VAMP_NODE_DIR").unwrap_or(std.path.join(base, "nodejs"))
+        if !std.path.is_abs_in(.Windows, dir) || dir.len() < 3 || dir.byte(1) != ':' {
+            std.sys.Stdio.eprintln("vamp: VAMP_NODE_DIR must be absolute")
+            return .None
+        }
+        let node = std.path.join(dir, "node.exe")
+        let npm = std.path.join(dir, "node_modules/npm/bin/npm-cli.js")
+        if !(std.sys.Fs.exists(node) ?? false) || !(std.sys.Fs.exists(npm) ?? false) {
+            std.sys.Stdio.eprintln("vamp: expected node.exe and bundled npm in VAMP_NODE_DIR")
+            return .None
+        }
+        let cmd = std.sys.command(node)
+        std.sys.arg(mut cmd, npm)
+        return .Some(cmd)
+    }
+    .Some(std.sys.command("npm"))
+}
+
+priv fn observe(name: str, timeout_ns: u64) -> u8 needs { std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys.Fs } {
+    let .Some(cmd) = npm_command() else { return 2 }
+    if name == "types" { std.sys.arg(mut cmd, "run") }
+    std.sys.arg(mut cmd, name)
+    cmd.stdout = .Inherit
+    cmd.stderr = .Inherit
+    std.sys.timeout(mut cmd, timeout_ns)
+    std.sys.Stdio.eprintln("vamp: starting $name")
+    let result = std.sys.Process.run_status(cmd) catch {
+        std.sys.IoError { kind: .TimedOut, .. } => {
+            std.sys.Stdio.eprintln("vamp: $name timed out")
+            return 124
+        },
+        std.sys.IoError { .. } => {
+            std.sys.Stdio.eprintln("vamp: $name unavailable, check the npm installation")
+            return 2
+        },
+    }
+    if result.timed_out {
+        std.sys.Stdio.eprintln("vamp: $name timed out")
+        return 124
+    }
+    match result.status {
+        .Code { code } => {
+            std.sys.Stdio.eprintln("vamp: $name exit=$code")
+            if code == 0 { 0 } else { 1 }
+        },
+        _ => {
+            std.sys.Stdio.eprintln("vamp: $name ended without an exit code")
+            2
+        },
+    }
+}
+
+priv fn run_checks(timeout_ns: u64) -> u8 needs { std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys.Fs } {
+    std.sys.Stdio.eprintln("vamp: observing current directory, revision and coverage unverified")
+    let types = observe("types", timeout_ns)
+    if types > 1 { return types }
+    let tests = observe("test", timeout_ns)
+    if tests != 0 { return tests }
+    types
+}

@@ -1,0 +1,6 @@
+Package {
+    name: "vamp"
+    version: "0.1.0"
+    entry: "vamp.main"
+    caps: [.Env, .Stdio, .Fs, .Process]
+}
