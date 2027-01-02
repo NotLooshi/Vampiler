@@ -1,0 +1,34 @@
+namespace vamp
+
+priv fn reader_command(target: str) -> Option<std.sys.Command> needs { std.sys.Env, std.sys.Stdio, std.sys.Process } {
+    let exe = std.sys.Process.self_path() ?? return .None
+    let flavor: std.path.PathFlavor = if std.os.windows() { .Windows } else { .Posix }
+    if !std.path.is_abs_in(flavor, exe) { return .None }
+    let dir = std.path.parent_in(flavor, exe) ?? return .None
+    let node = if std.os.windows() {
+        let .Some(home) = windows_node_dir() else { return .None }
+        std.path.join(home, "node.exe")
+    } else { "node" }
+    let cmd = std.sys.command(node)
+    std.sys.arg(mut cmd, std.path.join_in(flavor, dir, "importers.cjs"))
+    std.sys.arg(mut cmd, target)
+    cmd.stdout = .Inherit
+    cmd.stderr = .Inherit
+    std.sys.timeout(mut cmd, 60_000_000_000)
+    .Some(cmd)
+}
+
+priv fn importers(target: str) -> u8 needs { std.sys.Env, std.sys.Process, std.sys.Stdio } {
+    let .Some(cmd) = reader_command(target) else {
+        std.sys.Stdio.eprintln("vamp: run vamp by absolute path with importers.cjs beside it")
+        return 2
+    }
+    let result = std.sys.Process.run_status(cmd) catch {
+        std.sys.IoError { .. } => {
+            std.sys.Stdio.eprintln("vamp: incomplete importer inventory, check Node and reader")
+            return 2
+        },
+    }
+    if !result.timed_out && result.status is .Code { code: 0 } { return 0 }
+    2
+}

@@ -27,7 +27,7 @@ git fetch upstream
 git switch -c v02-import-locations upstream/main
 ```
 
-Documentation and design reviews need only Git and a text editor. No agent subscription, private fixture or global installation is required. There is no root build or test command yet. If you introduce a runnable slice, include the exact build, test and invocation instructions in your PR.
+Documentation and design reviews need only Git and a text editor. For CLI work, follow the [native build and test instructions](cli/README.md). Include the exact build, test and invocation instructions in your PR.
 
 | Work | Read first |
 |---|---|

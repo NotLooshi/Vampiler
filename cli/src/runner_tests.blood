@@ -1,0 +1,40 @@
+namespace vamp
+
+test "observed zero exits cannot verify a revision" {
+    let report = Report {
+        types: Observation { state: "exited", code: .Some(0) },
+        r#test: Observation { state: "exited", code: .Some(0) },
+    }
+    assert !report.verified
+    assert disposition(report) == 3
+}
+
+test "timeout and missing outcomes remain distinct from observed failure" {
+    assert disposition(Report {
+        types: Observation { state: "exited", code: .Some(7) },
+        r#test: Observation { state: "exited", code: .Some(7) },
+    }) == 1
+    assert disposition(Report {
+        types: Observation { state: "exited", code: .Some(7) },
+        r#test: Observation { state: "skipped" },
+    }) == 2
+    assert disposition(Report {
+        types: Observation { state: "timed out" },
+        r#test: Observation { state: "skipped" },
+    }) == 124
+    assert disposition(Report {
+        types: Observation { state: "exited", code: .Some(7) },
+        r#test: Observation { state: "timed out" },
+    }) == 124
+}
+
+test "bounded runs can write a separate report" {
+    let .Some(opts) = options(["check", "--run", "--timeout", "9", "--report", "run.json"]) else {
+        assert false
+        return
+    }
+    assert opts.timeout_ns == 9_000_000_000
+    assert opts.report is .Some("run.json")
+    assert options(["check", "--run", "--timeout", "0"]).is_none()
+    assert options(["check", "--run", "--report", "--pin"]).is_none()
+}

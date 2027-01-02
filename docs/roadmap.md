@@ -2,7 +2,7 @@
 
 [Project overview](../README.md) · [First workflow specification](implementation/spec.md) · [Implementation queue](implementation/README.md) · [Research queue](wayfinder/README.md) · [Original brief](../Vampiler-Codex-Megaprompt.md)
 
-**Today:** isolated probes and a local benchmark exist. The product has no release yet. Stages 1–3 have implementation issues. The live study has its own deferred milestone. The wider roadmap is a set of research decisions. Its order expresses what we need to learn, with no delivery dates or promise to adopt every idea.
+The [developer CLI](../cli/README.md) can inspect TypeScript imports and observe npm checks. Revision verification and a public release are still ahead. Stages 1–3 have implementation issues. The live study has its own deferred milestone. The wider roadmap is a set of research decisions. Its order expresses what we need to learn, with no delivery dates or promise to adopt every idea.
 
 ## The destination
 

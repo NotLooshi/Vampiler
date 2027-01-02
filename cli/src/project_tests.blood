@@ -1,0 +1,9 @@
+namespace vamp
+
+test "require both nonempty project scripts before starting either" {
+    assert has_checks(r#"{"scripts":{"test":"vitest run","types":"tsc"}}"#)
+    assert !has_checks(r#"{"scripts":{"test":" ","types":"tsc"}}"#)
+    assert !has_checks(r#"{"scripts":{"test":"ok","types":42}}"#)
+    assert !has_checks(r#"{"scripts":{"types":"tsc"}}"#)
+    assert !has_checks(r#"{"scripts":{"test":"ok","types":"ok"}} trailing"#)
+}
