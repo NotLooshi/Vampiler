@@ -37,6 +37,8 @@ priv struct Observation {
 @derive(std.Json)
 priv struct Report {
     verified: bool = false,
+    revision: Option<str> = .None,
+    revision_status: str = "unchecked",
     types: Observation,
     r#test: Observation,
 }
@@ -60,16 +62,38 @@ priv fn observe(name: str, timeout_ns: u64, verbose: bool) -> Observation needs 
     }
 }
 
-priv fn collect(timeout_ns: u64, verbose: bool) -> Report needs { std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys.Fs } {
-    let types = observe("types", timeout_ns, verbose)
-    let tests = if types.code.is_some() {
-        observe("test", timeout_ns, verbose)
-    } else { Observation { state: "skipped" } }
-    Report { types: types, r#test: tests }
+// Endpoint checks can refute stability. Matching bytes cannot exclude a
+// temporary edit or prove coverage, so verified remains false.
+priv fn checkpoint(expected: Option<str>) -> str needs { std.sys.Process, std.sys.Env, std.sys.Stdio } {
+    let .Some(id) = expected else { return "unchecked" }
+    let .Some(cmd) = reader_command(["revision"]) else { return "unavailable" }
+    cmd.stdout = .Capture
+    let result = std.sys.Process.run_status(cmd) ?? return "unavailable"
+    if result.timed_out || !(result.status is .Code { code: 0 }) { return "unavailable" }
+    if result.stdout.trim() == id { "matched" } else { "changed" }
+}
+
+priv fn collect(opts: Options, verbose: bool) -> Report needs { std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys.Fs } {
+    let report = Report {
+        revision: opts.revision.clone(),
+        revision_status: checkpoint(opts.revision),
+        types: Observation { state: "skipped" },
+        r#test: Observation { state: "skipped" },
+    }
+    if opts.revision.is_some() && report.revision_status != "matched" { return report }
+    report.types = observe("types", opts.timeout_ns, verbose)
+    report.revision_status = checkpoint(opts.revision)
+    if report.types.code.is_none() { return report }
+    if opts.revision.is_some() && report.revision_status != "matched" { return report }
+    report.r#test = observe("test", opts.timeout_ns, verbose)
+    report.revision_status = checkpoint(opts.revision)
+    report
 }
 
 priv fn disposition(report: Report) -> u8 {
     if report.types.state == "timed out" || report.r#test.state == "timed out" { return 124 }
+    if report.revision_status == "changed" { return 4 }
+    if report.revision_status == "unavailable" { return 2 }
     let .Some(types) = report.types.code else { return 2 }
     let .Some(tests) = report.r#test.code else { return 2 }
     if types != 0 || tests != 0 { return 1 }
@@ -93,7 +117,7 @@ priv fn run_checks(opts: Options) -> u8 needs { std.sys.Process, std.sys.Env, st
                 return 2
             },
         }
-        let report = collect(opts.timeout_ns, false)
+        let report = collect(opts, false)
         let written = try std.sys.Fs.write_all(fd, std.json.encode(report))
         let closed = try std.sys.Fs.close(move fd)
         if written.is_err() || closed.is_err() {
@@ -103,7 +127,10 @@ priv fn run_checks(opts: Options) -> u8 needs { std.sys.Process, std.sys.Env, st
         return disposition(report)
     }
     std.sys.Stdio.eprintln("vamp: observing current directory, revision and coverage unverified")
-    let report = collect(opts.timeout_ns, true)
+    let report = collect(opts, true)
+    if opts.revision.is_some() {
+        std.sys.Stdio.eprintln("vamp: revision checkpoints ${report.revision_status}")
+    }
     describe("types", report.types)
     describe("test", report.r#test)
     let code = disposition(report)

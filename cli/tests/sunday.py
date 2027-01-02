@@ -69,6 +69,12 @@ class Sunday(unittest.TestCase):
                 report = json.loads(output.stdout)
                 self.assertEqual(report["rootCount"], 1519)
                 self.assertEqual(inventory(report["imports"]), inventory(want))
+                version = subprocess.check_output([VAMP, "revision"], cwd=root,
+                                                  text=True, timeout=90).strip()
+                guarded = subprocess.run([VAMP, "importers", "--revision", version, TARGET],
+                                         cwd=root, capture_output=True, timeout=90)
+                self.assertEqual(guarded.returncode, 0, guarded.stderr)
+                self.assertEqual(json.loads(guarded.stdout), {"revision": version, "results": [report]})
                 if prefix:
                     self.assertEqual(want[1]["end"], [7, 50])
                     self.assertEqual(want[2]["end"], [5, 50])

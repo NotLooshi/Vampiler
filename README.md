@@ -8,6 +8,8 @@ We’re building a local engine in [Blood](https://github.com/anomalyco/blood) s
 
 **Developer preview.** Build `vamp` from source to [find direct TypeScript importers or run a trusted project's checks](cli/README.md). The chart measures individual tools. No end-to-end Vampiler speedup has been established.
 
+In a [93-file benchmark of the CLI](bench/vamp-importers.md), three revision-checked importer queries took **1.13 s together vs 2.68 s separately**. Running the same batch directly through Node took 1.02 s. Sharing one TypeScript program avoids repeated startup and analysis.
+
 ![Six component experiments comparing two ways to run Node.js and Vitest, npm with Gush, tsc with tsb, and the cost of keeping or sharing TypeScript workers.](bench/components.svg)
 
 *Each panel has its own scale. The first four compare median times across 12 pairs each. The last two are separate Windows experiments. [Read the results as text](bench/components.md).*

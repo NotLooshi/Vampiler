@@ -139,6 +139,34 @@ class CLI(unittest.TestCase):
         self.assertEqual(report.read_bytes(), original)
         self.assertEqual((self.root / "starts").read_text(), "types\ntest\n")
 
+    def test_revision_checkpoints(self):
+        self.project()
+        with tempfile.TemporaryDirectory() as external:
+            self.env["npm_config_cache"] = str(Path(external) / "cache")
+            report = Path(external) / "result.json"
+            for drift in ["types", "test", None]:
+                for name in ("types", "test"):
+                    code = f"console.log('{name}-ran');"
+                    if drift == name:
+                        code += "require('fs').writeFileSync('edit.ts','changed')"
+                    (self.root / f"{name}.cjs").write_text(code)
+                version = self.invoke("revision").stdout.decode().strip()
+                args = ["check", "--run", "--revision", version]
+                result = self.invoke(*args, "--report", str(report))
+                self.assertEqual(result.returncode, 4 if drift else 3, result.stderr)
+                data = json.loads(report.read_bytes())
+                self.assertEqual(data["revision"], version)
+                self.assertIs(data["verified"], False)
+                self.assertEqual(data["revision_status"], "changed" if drift else "matched")
+                self.assertIn(b"types-ran", result.stdout)
+                self.assertEqual(b"test-ran" in result.stdout, drift != "types")
+                if drift:
+                    stale = self.invoke(*args)
+                    self.assertEqual(stale.returncode, 4)
+                    self.assertNotIn(b"types-ran", stale.stdout)
+                    (self.root / "edit.ts").unlink()
+                report.unlink()
+
     def test_timeout_stops_the_tree_and_skips_tests(self):
         self.project()
         (self.root / "types.cjs").write_text("""

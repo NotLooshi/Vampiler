@@ -39,20 +39,37 @@ Choose one invocation. Each runs `npm run types` then `npm test` in the current 
 Child stdout and stderr stream to the caller. By default Vampiler adds status lines to stderr. For separate machine-readable results, supply a **new** report path outside the project. The CLI reserves it before execution and writes one JSON document at the end. An existing file prevents launch. A crash or cancellation can leave an empty or partial file. Only consume a complete report from the current invocation.
 
 ```json
-{"verified":false,"types":{"state":"exited","code":2},"test":{"state":"exited","code":0}}
+{"verified":false,"revision":null,"revision_status":"unchecked","types":{"state":"exited","code":2},"test":{"state":"exited","code":0}}
 ```
 
 | Exit | Meaning |
 |---|---|
-| 0 | Help, version, preview or importer query completed |
+| 0 | Help, version, preview, revision or importer query completed |
 | 1 | Both commands exited and at least one reported a failure |
 | 2 | Invalid request, missing input, execution error or incomplete result |
 | 3 | Both commands exited zero. Revision, effects, coverage and cleanup remain unverified |
+| 4 | Workspace revision mismatch |
 | 124 | Check timed out |
 
 Blood reports eight-bit process codes. On Windows a direct npm exit of 256 was reported as 1. Use npm directly if the full platform exit value matters.
 
-**Do not use this preview as a green CI gate.** No revision pin is accepted. A script could change files, skip work or start other processes. Use the original project commands directly to bypass Vampiler. The [check ticket](../docs/implementation/issues/V03.md) tracks independent verification.
+**Do not use this preview as a green CI gate.** A script could change files, skip work or start other processes. Use the original project commands directly to bypass Vampiler. The [check ticket](../docs/implementation/issues/V03.md) tracks independent verification.
+
+## Check a workspace revision
+
+Use a trusted, self-contained project. Replace the example paths with two configured source files. Keep the executable, npm cache, logs and report outside the tree.
+
+```powershell
+$id = & $vamp revision
+if ($LASTEXITCODE -ne 0) { throw 'Cannot read workspace' }
+& $vamp importers --revision $id src/a.ts src/b.ts
+# Optional, runs the project's scripts
+& $vamp check --run --revision $id --report ../checks.json
+```
+
+The ID is a SHA-256 digest of the canonical working directory, sorted paths, directory entries and file contents. It includes dependencies, untracked files and generated outputs. Only the root .git entry is excluded. Links and special files are unsupported. Each revision walk reads the whole tree. Moving the checkout changes its ID.
+
+With `--revision`, checks compare the ID before launch and after each command. A mismatch or unreadable tree stops subsequent launches. The report records the requested ID and `revision_status` as `matched`, `changed`, `unavailable` or `unchecked` (no ID requested). Even cache writes can cause drift. A matching sequence cannot detect a temporary edit restored between observations or establish writer exclusion. Two successful scripts still return 3.
 
 ## Find direct importers
 
@@ -63,6 +80,10 @@ Invoke the executable by absolute path in a trusted project with a root tsconfig
 ```
 
 The reader returns JSON with the target, configured root count and one row per resolved top-level static import or re-export. Paths are relative to the working directory. One-based UTF-16 positions include the quotes and exclude the end position. No npm scripts run. The reader uses the compiler's own resolution mode and rebuilds the program on each request.
+
+Pass several files to share one program and one scan. Multiple targets or a revision guard return `{"revision":null,"results":[...]}` with the requested ID in place of null when guarded. Results preserve order and duplicates. A bad target fails the entire batch.
+
+Guarded analysis captures up to 128 MiB of file contents in memory, checks the ID before loading TypeScript and checks the tree again before returning results. Source and configuration reads use the captured tree and require UTF-8. The host cannot see ancestor dependencies. The compiler itself still loads from disk. Keep the trusted toolchain stable and avoid concurrent writers. A scan is not atomic. [See the measured cost of batching](../bench/vamp-importers.md).
 
 This is a point-in-time query for a single project. It excludes dynamic imports, CommonJS calls, unresolved bare specifiers and files outside the configured roots. Missing configured sources, syntax errors, unresolved relative imports and project references can prevent an answer. Keep the tree stable. An empty list does not prove absence across inaccessible directories, other projects or concurrent edits. Discard stdout if the query fails or exceeds its 60-second budget.
 
