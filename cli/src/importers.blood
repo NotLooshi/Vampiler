@@ -23,6 +23,18 @@ priv fn run_reader(args: Vec<str>) -> u8 needs { std.sys.Env, std.sys.Process, s
         std.sys.Stdio.eprintln("vamp: run vamp by absolute path with importers.cjs beside it")
         return 2
     }
+    if args.len() == 2 && args[1] == "--session" {
+        std.sys.timeout(mut cmd, 300_000_000_000)
+        let streams = std.sys.SpawnOptions {
+            stdin: .Inherit, stdout: .Inherit, stderr: .Inherit,
+            own_group: true, reset_sigpipe: false,
+        }
+        let child = std.sys.spawn_io(cmd, streams) ?? return 2
+        let status = child.wait() ?? return 2
+        if status is .Code { code: 0 } { return 0 }
+        if status is .Code { code: 4 } { return 4 }
+        return 2
+    }
     let result = std.sys.Process.run_status(cmd) catch {
         std.sys.IoError { .. } => {
             std.sys.Stdio.eprintln("vamp: incomplete importer inventory, check Node and reader")

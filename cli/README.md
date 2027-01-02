@@ -71,6 +71,23 @@ The ID is a SHA-256 digest of the canonical working directory, sorted paths, dir
 
 With `--revision`, checks compare the ID before launch and after each command. A mismatch or unreadable tree stops subsequent launches. The report records the requested ID and `revision_status` as `matched`, `changed`, `unavailable` or `unchecked` (no ID requested). Even cache writes can cause drift. A matching sequence cannot detect a temporary edit restored between observations or establish writer exclusion. Two successful scripts still return 3.
 
+## Observe npm starts in a disposable copy
+
+For a trusted, self-contained Windows project, the optional [check observer](../bench/observe.py) runs the built CLI in a new NTFS copy. Use Python 3.12 or later with psutil 7.2.2. From the repository root, set `$project` to the absolute project directory. Keep TEMP and npm's cache outside the project.
+
+```powershell
+Push-Location $project
+try {
+    $id = & $vamp revision
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot read workspace' }
+} finally { Pop-Location }
+python bench/observe.py $vamp $project $id
+```
+
+The observer checks the source ID before and after copying. It excludes the root .git entry, compares paths and bytes and uses a separate revision for the copy because its absolute path differs. Only the disposable copy receives a deny-write access rule. The observer probes modification and creation before launch and keeps the rule in place through job drain. Scripts needing repository metadata, in-tree writes, absolute paths or external inputs can behave differently. This mode cannot certify the original checkout or hostile code. Owners can change permissions.
+
+The observer compares Windows job totals with observed creation times, parent chains and command lines. It expects one direct bundled npm invocation per required command in order. A missed process, missing ancestry or extra npm start leaves `starts_confirmed` false. By default the combined child log goes to stderr after drain and the receipt goes to stdout. Append `--report PATH` for a new external receipt and separate replay of the original stdout and stderr after drain. An existing receipt prevents launch. Keep these outputs private. A confirmed start count says nothing about test selection or callback execution. Two zero exits still return 3.
+
 ## Find direct importers
 
 Invoke the executable by absolute path in a trusted project with a root tsconfig.json and local node_modules/typescript. Tested with TypeScript 5.4.5. The example target is from [date-fns 4.1.0](../docs/implementation/reference.md#reader-a).
@@ -85,7 +102,38 @@ Pass several files to share one program and one scan. Multiple targets or a revi
 
 Guarded analysis captures up to 128 MiB of file contents in memory, checks the ID before loading TypeScript and checks the tree again before returning results. Source and configuration reads use the captured tree and require UTF-8. The host cannot see ancestor dependencies. The compiler itself still loads from disk. Keep the trusted toolchain stable and avoid concurrent writers. A scan is not atomic. [See the measured cost of batching](../bench/vamp-importers.md).
 
+Use `vamp importers --current src/index.ts` to ask about the files on disk without computing a separate ID first. The reader returns the captured revision and checks it again before publishing. Use `--revision ID` whenever you need a particular saved state.
+
 This is a point-in-time query for a single project. It excludes dynamic imports, CommonJS calls, unresolved bare specifiers and files outside the configured roots. Missing configured sources, syntax errors, unresolved relative imports and project references can prevent an answer. Keep the tree stable. An empty list does not prove absence across inaccessible directories, other projects or concurrent edits. Discard stdout if the query fails or exceeds its 60-second budget.
+
+## Reuse analysis across saves
+
+Run `vamp importers --session` in one trusted project. Write one JSON object per line to stdin. For example, in Python with `vamp` set to the absolute executable path, run this from a project that contains `src/index.ts`.
+
+```python
+import json, subprocess
+
+with subprocess.Popen([vamp, "importers", "--session"], text=True, encoding="utf8",
+                      stdin=subprocess.PIPE, stdout=subprocess.PIPE) as reader:
+    def query():
+        revision = subprocess.check_output([vamp, "revision"], text=True).strip()
+        request = {"revision": revision, "targets": ["src/index.ts"]}
+        print(json.dumps(request), file=reader.stdin, flush=True)
+        line = reader.stdout.readline()
+        if not line:
+            raise RuntimeError(f"session ended with exit {reader.wait()}")
+        return json.loads(line)
+
+    print(query())
+    # After the next save, call query() again before closing stdin.
+    reader.stdin.close()
+    if reader.wait():
+        raise RuntimeError("reader failed")
+```
+
+For current disk contents the request can instead be `{"current":true,"targets":["src/index.ts"]}`. Choose exactly one selector. Wait for each answer before sending another request. Every successful line has the same format as a guarded batch. On drift the session ends with exit 4. Invalid input or a changed compiler ends the session with exit 2. Discard incomplete lines. Close stdin to release the reader. The launcher sets a five-minute budget for the whole session.
+
+The reader keeps the compiler and one generation of parsed source files. It checks source bytes, compiler options and module format before reusing syntax. Each request reads the tree again, constructs a new program and resolves imports again. This supports saved files only. Keep sessions private to one caller. There is no background service.
 
 ## Reproduce the checks
 
@@ -102,6 +150,8 @@ node --check cli/importers.cjs
 python cli/tests/cli.py -v
 python cli/tests/importers.py -v
 python cli/tests/sunday.py -v
+# Optional Windows observer with psutil 7.2.2
+python bench/test_observe.py -v
 ```
 
 The Windows tests use real child processes. They check live streams, ordinary failures, owner termination, timeout, exclusive reports and a direct npm comparison. The importer tests cover identical specifiers in different folders, non-BMP text, shifted spans, restoration and a missing root. No model calls are involved.

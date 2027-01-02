@@ -17,10 +17,12 @@ function revision(view) {
   function visit(dir) {
     const entries = { files: [], directories: [] }
     if (view) view.directories.set(view.key(dir), entries)
-    for (const name of fs.readdirSync(dir).sort()) {
+    const children = fs.readdirSync(dir, { withFileTypes: true })
+    children.sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0)
+    for (const stat of children) {
+      const name = stat.name
       if (dir === root && name === '.git') continue
       const file = path.join(dir, name)
-      const stat = fs.lstatSync(file)
       if (stat.isDirectory()) {
         entries.directories.push(name)
         record(['dir', relative(file)])
@@ -46,7 +48,7 @@ function revision(view) {
       } finally {
         fs.closeSync(fd)
       }
-      if (view) view.files.set(view.key(file), Buffer.concat(chunks))
+      if (view) view.files.set(view.key(file), chunks.length === 1 ? chunks[0] : Buffer.concat(chunks))
       record(['file', relative(file), content.digest('hex')])
     }
   }
@@ -62,7 +64,7 @@ function snapshot(expected) {
   const key = file => process.platform === 'win32' ? path.resolve(file).toLowerCase() : path.resolve(file)
   const entries = dir => directories.get(key(dir)) || { files: [], directories: [] }
   const id = revision({ files, directories, key })
-  if (id !== expected) return null
+  if (expected !== null && id !== expected) return null
   const host = {
     fileExists: file => files.has(key(file)),
     directoryExists: dir => directories.has(key(dir)),
@@ -79,23 +81,31 @@ function snapshot(expected) {
         root, depth, entries, host.realpath)
     }
   }
-  return { id, host }
+  return { id, host, files, key }
 }
 
 function compiler() {
   return require(path.join(root, 'node_modules/typescript/lib/typescript.js'))
 }
 
-function inventory(args) {
-  const guarded = args[0] === '--revision'
-  const expected = guarded ? args[1] : null
-  const targets = guarded ? args.slice(2) : args
-  if ((guarded && !/^[a-f0-9]{64}$/.test(expected)) ||
+function inventory(args, session) {
+  const pinned = args[0] === '--revision'
+  const guarded = pinned || args[0] === '--current'
+  const expected = pinned ? args[1] : null
+  const targets = args.slice(pinned ? 2 : guarded ? 1 : 0)
+  if ((pinned && !/^[a-f0-9]{64}$/.test(expected)) ||
       !targets.length || targets.some(t => !t || t.startsWith('--'))) {
-    throw Error('expected [--revision ID] FILE...')
+    throw Error('expected [--revision ID | --current] FILE...')
   }
   const view = guarded ? snapshot(expected) : null
   if (guarded && !view) return null
+  if (session) {
+    const data = view.files.get(view.key('node_modules/typescript/lib/typescript.js'))
+    if (!data) throw Error('missing compiler')
+    const digest = createHash('sha256').update(data).digest('hex')
+    if (session.compiler && digest !== session.compiler) throw Error('compiler changed, restart session')
+    session.compiler = digest
+  }
   const ts = compiler()
   const config = path.join(root, 'tsconfig.json')
   const parsed = ts.getParsedCommandLineOfConfigFile(config, {}, {
@@ -110,6 +120,25 @@ function inventory(args) {
   const host = ts.createCompilerHost(parsed.options, true)
   if (view) Object.assign(host, view.host)
   host.trace = () => {}
+  if (session) {
+    // Keep one generation of syntax only. Resolve imports again on every request.
+    const options = JSON.stringify(parsed.options)
+    const previous = options === session.options ? session.syntax : new Map()
+    const syntax = new Map()
+    const parse = host.getSourceFile
+    host.getSourceFile = (file, language, onError, fresh) => {
+      const key = view.key(file)
+      const old = previous.get(file)
+      const bytes = view.files.get(key)
+      const format = language.impliedNodeFormat
+      const source = !fresh && old && old.format === format && bytes?.equals(old.bytes)
+        ? old.source : parse(file, language, onError, fresh)
+      if (source && bytes) syntax.set(file, { bytes, format, source })
+      return source
+    }
+    session.options = options
+    session.syntax = syntax
+  }
   const program = ts.createProgram(parsed.fileNames, parsed.options, host)
   const roots = new Set(parsed.fileNames.map(f => program.getSourceFile(f)))
   const bySource = new Map()
@@ -151,13 +180,36 @@ function inventory(args) {
       })
     }
   }
-  if (guarded && revision() !== expected) return null
+  if (guarded && revision() !== view.id) return null
   if (!guarded && targets.length === 1) return results[0]
-  return { revision: expected, results }
+  return { revision: view?.id ?? null, results }
 }
 
-try {
+async function main() {
   if (process.argv[2] === 'revision') console.log(revision())
+  else if (process.argv[3] === '--session' && process.argv.length === 4) {
+    const session = {}
+    const lines = require('node:readline').createInterface({ input: process.stdin, crlfDelay: Infinity })
+    try {
+      for await (const line of lines) {
+        const { revision, current, targets } = JSON.parse(line)
+        const latest = current === true && revision === undefined
+        const pinned = current === undefined && typeof revision === 'string'
+        if ((!latest && !pinned) || !Array.isArray(targets)) throw Error('expected one selector and targets')
+        const selector = latest ? ['--current'] : ['--revision', revision]
+        const result = inventory([...selector, ...targets], session)
+        if (!result) {
+          console.error('vamp: workspace revision mismatch')
+          process.exitCode = 4
+          break
+        }
+        console.log(JSON.stringify(result))
+      }
+    } finally {
+      lines.close()
+      process.stdin.destroy()
+    }
+  }
   else {
     const result = inventory(process.argv.slice(3))
     if (result === null) {
@@ -165,7 +217,9 @@ try {
       process.exitCode = 4
     } else console.log(JSON.stringify(result))
   }
-} catch (error) {
+}
+
+main().catch(error => {
   console.error('vamp: incomplete importer inventory. ' + error.message)
   process.exitCode = 2
-}
+})
