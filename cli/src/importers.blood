@@ -1,8 +1,7 @@
 namespace vamp
 
-priv fn reader_command(target: str) -> Option<std.sys.Command> needs { std.sys.Env, std.sys.Stdio } {
-    let .Some(bytes) = std.os.argv0_bytes() else { return .None }
-    let exe = bytes.to_str() ?? return .None
+priv fn reader_command(target: str) -> Option<std.sys.Command> needs { std.sys.Env, std.sys.Stdio, std.sys.Process } {
+    let exe = std.sys.Process.self_path() ?? return .None
     let flavor: std.path.PathFlavor = if std.os.windows() { .Windows } else { .Posix }
     if !std.path.is_abs_in(flavor, exe) { return .None }
     let dir = std.path.parent_in(flavor, exe) ?? return .None

@@ -72,7 +72,7 @@ class Sunday(unittest.TestCase):
                 if prefix:
                     self.assertEqual(want[1]["end"], [7, 50])
                     self.assertEqual(want[2]["end"], [5, 50])
-                    for index, fields in [(1, {"end": [6, 50]}), (7, {"file": "src/fp/index.ts"})]:
+                    for index, fields in [(1, {"end": [6, 50]}), (1, {"end": [7, 49]}), (7, {"file": "src/fp/index.ts"})]:
                         wrong = want.copy()
                         wrong[index] = dict(want[index], **fields)
                         self.assertNotEqual(inventory(report["imports"]), inventory(wrong))

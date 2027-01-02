@@ -1,6 +1,6 @@
 # vamp · developer preview
 
-Build the native CLI to find direct TypeScript importers or observe two npm checks. This version targets Windows x64. Blood handles requests, command arguments, timeouts, process ownership and reporting. A short-lived Node reader loads the project's TypeScript compiler. Nothing runs in the background after a normal request.
+Build the native CLI to find direct TypeScript importers or observe two npm checks. This version targets Windows x64. Blood handles requests, command arguments, timeouts, process ownership and reporting. A short-lived Node reader loads the project's TypeScript compiler. Vampiler starts no resident service. It does not certify that every descendant has stopped.
 
 ## Build from source
 
@@ -49,6 +49,8 @@ Child stdout and stderr stream to the caller. By default Vampiler adds status li
 | 2 | Invalid request, missing input, execution error or incomplete result |
 | 3 | Both commands exited zero. Revision, effects, coverage and cleanup remain unverified |
 | 124 | Check timed out |
+
+Blood reports eight-bit process codes. On Windows a direct npm exit of 256 was reported as 1. Use npm directly if the full platform exit value matters.
 
 **Do not use this preview as a green CI gate.** No revision pin is accepted. A script could change files, skip work or start other processes. Use the original project commands directly to bypass Vampiler. The [check ticket](../docs/implementation/issues/V03.md) tracks independent verification.
 

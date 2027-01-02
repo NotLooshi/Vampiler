@@ -9,23 +9,18 @@ priv struct Options {
     report: Option<str>,
 }
 
+@derive(cli.Command)
+priv struct RunFlags {
+    timeout: Option<u64>,
+    report: Option<str>,
+}
+
 priv fn options(args: Vec<str>) -> Option<Options> {
-    let seconds: u64 = 600
-    let report: Option<str> = .None
-    let i: u64 = 2
-    if i < args.len() && args[i] == "--timeout" {
-        if i + 1 >= args.len() { return .None }
-        seconds = std.num.parse_u64(args[i + 1]) ?? return .None
-        if seconds == 0 || seconds > 86400 { return .None }
-        i += 2
-    }
-    if i < args.len() && args[i] == "--report" {
-        if i + 1 >= args.len() || args[i + 1].is_empty() || args[i + 1].starts_with("--") { return .None }
-        report = .Some(args[i + 1].clone())
-        i += 2
-    }
-    if i != args.len() { return .None }
-    .Some(Options { timeout_ns: seconds * 1_000_000_000, report: report })
+    let flags: RunFlags = cli.parse(args.slice(2, args.len())) ?? return .None
+    let seconds = flags.timeout.unwrap_or(600)
+    if seconds == 0 || seconds > 86400 { return .None }
+    if flags.report is .Some(path) && (path.is_empty() || path.starts_with("--")) { return .None }
+    .Some(Options { timeout_ns: seconds * 1_000_000_000, report: flags.report })
 }
 
 pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Fs, std.sys.Process } fails { std.sys.IoError } {

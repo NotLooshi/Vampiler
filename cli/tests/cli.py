@@ -94,6 +94,15 @@ class CLI(unittest.TestCase):
         self.assertEqual(errors, b"".join(p.stderr for p in direct).splitlines())
         self.assertEqual((self.root / "starts").read_text(), "types\ntest\n")
 
+    @unittest.skipUnless(os.name == "nt", "Windows wide process exit")
+    def test_wide_exit_stays_a_failure(self):
+        self.project()
+        (self.root / "types.cjs").write_text("process.exit(256)")
+        direct = subprocess.run([shutil.which("npm.cmd"), "run", "types"],
+                                cwd=self.root, env=self.env, capture_output=True, timeout=60)
+        self.assertEqual(direct.returncode, 256)
+        self.assertEqual(self.invoke("check", "--run").returncode, 1)
+
     def test_run_both(self):
         self.project()
         for types, tests in [(7, 0), (0, 1), (0, 0)]:
