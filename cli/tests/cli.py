@@ -139,6 +139,14 @@ class CLI(unittest.TestCase):
         self.assertEqual(report.read_bytes(), original)
         self.assertEqual((self.root / "starts").read_text(), "types\ntest\n")
 
+    def test_invalid_revision_never_reserves_report(self):
+        self.project()
+        for bad in ("g" * 64, "A" * 64):
+            result = self.invoke("check", "--run", "--revision", bad, "--report", "bad.json")
+            self.assertEqual(result.returncode, 2)
+            self.assertFalse((self.root / "bad.json").exists())
+            self.assertEqual(self.invoke("importers", "--revision", bad, "index.ts").returncode, 2)
+
     def test_revision_checkpoints(self):
         self.project()
         with tempfile.TemporaryDirectory() as external:

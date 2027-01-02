@@ -12,6 +12,8 @@ Each column shows the median of 12 measured rounds on one Windows x64 machine. T
 
 ## What ran
 
+The measured [CLI, reader and harness](https://github.com/NotLooshi/Vampiler/tree/ee67d7c4fe595621baaaeac9c6b720df36047b29) ran through job drain. First correct feedback, idle memory and time to physical memory release were not measured separately.
+
 Each method first computed a revision once, then queried the same three targets against that ID. Separate calls repeat process startup, snapshot capture, compiler setup, scanning and final revision checks. The batch shares all of those costs. The Node control bypasses the Blood launcher for both commands. Every method uses the same reader and TypeScript compiler. This comparison cannot isolate parsing costs or establish an advantage over Node or tsc.
 
 The [harness](vamp_importers.py) generates three exports and 90 static imports with NodeNext resolution, no standard library and no ambient types. It checks each answer against independently generated paths, kinds, specifiers, targets and UTF-16 spans, including multiplicity. After one excluded warm-up round, the test cycles through baseline, shifted lines and restoration four times. Each of the six method orders occurs twice. All answers passed.

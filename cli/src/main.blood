@@ -17,12 +17,21 @@ priv struct RunFlags {
     revision: Option<str>,
 }
 
+priv fn valid_revision(id: str) -> bool {
+    if id.len() != 64 { return false }
+    for i in 0..id.len() {
+        let b = id.byte(i)
+        if !(b >= '0' && b <= '9') && !(b >= 'a' && b <= 'f') { return false }
+    }
+    true
+}
+
 priv fn options(args: Vec<str>) -> Option<Options> {
     let flags: RunFlags = cli.parse(args.slice(2, args.len())) ?? return .None
     let seconds = flags.timeout.unwrap_or(600)
     if seconds == 0 || seconds > 86400 { return .None }
     if flags.report is .Some(path) && (path.is_empty() || path.starts_with("--")) { return .None }
-    if flags.revision is .Some(id) && id.len() != 64 { return .None }
+    if flags.revision is .Some(id) && !valid_revision(id) { return .None }
     .Some(Options {
         timeout_ns: seconds * 1_000_000_000,
         report: flags.report,
@@ -41,6 +50,10 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Fs, std.sys.Proc
         return 0
     }
     if (args.len() == 1 && args[0] == "revision") || (args.len() >= 2 && args[0] == "importers") {
+        if args.len() >= 2 && args[1] == "--revision" && (args.len() < 4 || !valid_revision(args[2])) {
+            std.sys.Stdio.eprintln(usage())
+            return 2
+        }
         return run_reader(args)
     }
     let run = args.len() >= 2 && args[1] == "--run"
