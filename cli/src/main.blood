@@ -1,18 +1,29 @@
 namespace vamp
 
 priv fn usage() -> str {
-    "vamp importers FILE                 List direct TypeScript importers as JSON\nvamp check                          Preview project checks\nvamp check --run [--timeout SEC] [--report NEW_FILE]\n                                    Run npm run types, then npm test in this trusted directory\n                                    Per command: 1-86400 seconds (default 600)\nvamp --help | --version\n"
+    "vamp revision                       Print the current workspace content ID\nvamp importers [--revision ID] FILE...    List direct TypeScript importers as JSON\nvamp check                          Preview project checks\nvamp check --run [--revision ID] [--timeout SEC] [--report NEW_FILE]\n                                    Run npm run types, then npm test in this trusted directory\n                                    Per command: 1-86400 seconds (default 600)\nvamp --help | --version\n"
 }
 
 priv struct Options {
     timeout_ns: u64,
     report: Option<str>,
+    revision: Option<str>,
 }
 
 @derive(cli.Command)
 priv struct RunFlags {
     timeout: Option<u64>,
     report: Option<str>,
+    revision: Option<str>,
+}
+
+priv fn valid_revision(id: str) -> bool {
+    if id.len() != 64 { return false }
+    for i in 0..id.len() {
+        let b = id.byte(i)
+        if !(b >= '0' && b <= '9') && !(b >= 'a' && b <= 'f') { return false }
+    }
+    true
 }
 
 priv fn options(args: Vec<str>) -> Option<Options> {
@@ -20,7 +31,12 @@ priv fn options(args: Vec<str>) -> Option<Options> {
     let seconds = flags.timeout.unwrap_or(600)
     if seconds == 0 || seconds > 86400 { return .None }
     if flags.report is .Some(path) && (path.is_empty() || path.starts_with("--")) { return .None }
-    .Some(Options { timeout_ns: seconds * 1_000_000_000, report: flags.report })
+    if flags.revision is .Some(id) && !valid_revision(id) { return .None }
+    .Some(Options {
+        timeout_ns: seconds * 1_000_000_000,
+        report: flags.report,
+        revision: flags.revision,
+    })
 }
 
 pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Fs, std.sys.Process } fails { std.sys.IoError } {
@@ -33,8 +49,12 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Fs, std.sys.Proc
         std.sys.Stdio.write_out("vamp 0.1.0\n")?
         return 0
     }
-    if args.len() == 2 && args[0] == "importers" {
-        return importers(args[1])
+    if (args.len() == 1 && args[0] == "revision") || (args.len() >= 2 && args[0] == "importers") {
+        if args.len() >= 2 && args[1] == "--revision" && (args.len() < 4 || !valid_revision(args[2])) {
+            std.sys.Stdio.eprintln(usage())
+            return 2
+        }
+        return run_reader(args)
     }
     let run = args.len() >= 2 && args[1] == "--run"
     if (args.len() == 1 || run) && args[0] == "check" {

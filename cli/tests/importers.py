@@ -31,9 +31,66 @@ class Importers(unittest.TestCase):
             (sub / "use.ts").write_text('/* 😀 */ import { x } from "./index.js";', encoding="utf8")
         (self.root / "barrel.ts").write_text("export * from './a/index.js';")
 
-    def read(self, target="a/index.ts"):
-        return subprocess.run([VAMP, "importers", target], cwd=self.root,
+    def read(self, *args):
+        return subprocess.run([VAMP, "importers", *(args or ["a/index.ts"])], cwd=self.root,
                               capture_output=True, timeout=60)
+
+    def revision(self):
+        return subprocess.check_output([VAMP, "revision"], cwd=self.root, timeout=60, text=True).strip()
+
+    def test_revision_includes_dirty_files_config_dependencies_and_names(self):
+        initial = self.revision()
+        self.assertRegex(initial, "^[a-f0-9]{64}$")
+        for name in ("a/index.ts", "tsconfig.json", "node_modules/typescript/lib/typescript.js"):
+            f = self.root / name
+            content = f.read_bytes()
+            f.write_bytes(content[:-1] + b"!")
+            self.assertNotEqual(self.revision(), initial)
+            f.write_bytes(content)
+        extra = self.root / "new.ts"
+        extra.touch()
+        self.assertNotEqual(self.revision(), initial)
+        extra.unlink()
+        self.assertEqual(self.revision(), initial)
+
+    def test_batch_matches_fresh_and_refuses_stale_inputs(self):
+        targets = ["a/index.ts", "b/index.ts", "a/index.ts"]
+        expected = [json.loads(self.read(t).stdout) for t in targets]
+        version = self.revision()
+        request = ["--revision", version, *targets]
+        batch = self.read(*request)
+        self.assertEqual(batch.returncode, 0, batch.stderr)
+        self.assertEqual(json.loads(batch.stdout), {"revision": version, "results": expected})
+        for args in [(*request, "missing.ts"), ("--revision", "bad", targets[0])]:
+            failed = self.read(*args)
+            self.assertNotEqual(failed.returncode, 0)
+            self.assertFalse(failed.stdout)
+        source = self.root / "a/use.ts"
+        original = source.read_bytes()
+        source.write_bytes(b"// edit\n" + original)
+        stale = self.read(*request)
+        self.assertEqual(stale.returncode, 4)
+        self.assertFalse(stale.stdout)
+        source.write_bytes(original)
+        self.assertEqual(self.read(*request).stdout, batch.stdout)
+
+    def test_drift_during_analysis_suppresses_all_results(self):
+        lib = self.root / "node_modules/typescript/lib/typescript.js"
+        with lib.open("ab") as stream:
+            stream.write(b"\nrequire('node:fs').writeFileSync('late.ts','export const n=2')\n")
+        result = self.read("--revision", self.revision(), "a/index.ts", "b/index.ts")
+        self.assertTrue((self.root / "late.ts").exists())
+        self.assertEqual(result.returncode, 4, result.stderr)
+        self.assertFalse(result.stdout)
+
+    def test_decline_changed_compiler_before_loading_it(self):
+        version = self.revision()
+        lib = self.root / "node_modules/typescript/lib/typescript.js"
+        lib.write_text("require('fs').writeFileSync('loaded', 'yes')")
+        result = self.read("--revision", version, "a/index.ts")
+        self.assertFalse((self.root / "loaded").exists())
+        self.assertEqual(result.returncode, 4)
+        self.assertFalse(result.stdout)
 
     def test_resolve_from_containing_file_and_refresh_both_endpoints(self):
         expected = [

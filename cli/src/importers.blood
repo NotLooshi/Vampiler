@@ -1,6 +1,6 @@
 namespace vamp
 
-priv fn reader_command(target: str) -> Option<std.sys.Command> needs { std.sys.Env, std.sys.Stdio, std.sys.Process } {
+priv fn reader_command(args: Vec<str>) -> Option<std.sys.Command> needs { std.sys.Env, std.sys.Stdio, std.sys.Process } {
     let exe = std.sys.Process.self_path() ?? return .None
     let flavor: std.path.PathFlavor = if std.os.windows() { .Windows } else { .Posix }
     if !std.path.is_abs_in(flavor, exe) { return .None }
@@ -11,15 +11,15 @@ priv fn reader_command(target: str) -> Option<std.sys.Command> needs { std.sys.E
     } else { "node" }
     let cmd = std.sys.command(node)
     std.sys.arg(mut cmd, std.path.join_in(flavor, dir, "importers.cjs"))
-    std.sys.arg(mut cmd, target)
+    for arg in args { std.sys.arg(mut cmd, arg) }
     cmd.stdout = .Inherit
     cmd.stderr = .Inherit
     std.sys.timeout(mut cmd, 60_000_000_000)
     .Some(cmd)
 }
 
-priv fn importers(target: str) -> u8 needs { std.sys.Env, std.sys.Process, std.sys.Stdio } {
-    let .Some(cmd) = reader_command(target) else {
+priv fn run_reader(args: Vec<str>) -> u8 needs { std.sys.Env, std.sys.Process, std.sys.Stdio } {
+    let .Some(cmd) = reader_command(args) else {
         std.sys.Stdio.eprintln("vamp: run vamp by absolute path with importers.cjs beside it")
         return 2
     }
@@ -30,5 +30,6 @@ priv fn importers(target: str) -> u8 needs { std.sys.Env, std.sys.Process, std.s
         },
     }
     if !result.timed_out && result.status is .Code { code: 0 } { return 0 }
+    if !result.timed_out && result.status is .Code { code: 4 } { return 4 }
     2
 }

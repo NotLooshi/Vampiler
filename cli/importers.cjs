@@ -2,14 +2,105 @@
 'use strict'
 const fs = require('node:fs')
 const path = require('node:path')
+const { createHash } = require('node:crypto')
 const root = process.cwd()
 const relative = file => path.relative(root, file).split(path.sep).join('/')
 
-function inventory(target) {
-  const ts = require(path.join(root, 'node_modules/typescript/lib/typescript.js'))
+// Content identity, not a lock. Include dependencies, untracked files and empty
+// directories. Ignore only the root Git metadata, never a resolution candidate.
+function revision(view) {
+  const hash = createHash('sha256')
+  const record = fields => hash.update(JSON.stringify(fields) + '\n')
+  record(['vamp-tree-v1', fs.realpathSync.native(root)])
+  const buffer = Buffer.alloc(128 * 1024)
+  let bytes = 0
+  function visit(dir) {
+    const entries = { files: [], directories: [] }
+    if (view) view.directories.set(view.key(dir), entries)
+    for (const name of fs.readdirSync(dir).sort()) {
+      if (dir === root && name === '.git') continue
+      const file = path.join(dir, name)
+      const stat = fs.lstatSync(file)
+      if (stat.isDirectory()) {
+        entries.directories.push(name)
+        record(['dir', relative(file)])
+        visit(file)
+        continue
+      }
+      if (!stat.isFile()) throw Error('unsupported link or special file')
+      entries.files.push(name)
+      const content = createHash('sha256')
+      const chunks = []
+      const fd = fs.openSync(file, 'r')
+      try {
+        let size
+        while ((size = fs.readSync(fd, buffer)) > 0) {
+          const part = buffer.subarray(0, size)
+          content.update(part)
+          if (view) {
+            bytes += size
+            if (bytes > 128 * 1024 * 1024) throw Error('snapshot exceeds 128 MiB')
+            chunks.push(Buffer.from(part))
+          }
+        }
+      } finally {
+        fs.closeSync(fd)
+      }
+      if (view) view.files.set(view.key(file), Buffer.concat(chunks))
+      record(['file', relative(file), content.digest('hex')])
+    }
+  }
+  visit(root)
+  return hash.digest('hex')
+}
+
+// Guarded resolution operates on exactly the captured bytes and directory names.
+// Compiler and runtime are trusted. No fallback to an ancestor node_modules.
+function snapshot(expected) {
+  const files = new Map()
+  const directories = new Map()
+  const key = file => process.platform === 'win32' ? path.resolve(file).toLowerCase() : path.resolve(file)
+  const entries = dir => directories.get(key(dir)) || { files: [], directories: [] }
+  const id = revision({ files, directories, key })
+  if (id !== expected) return null
+  const host = {
+    fileExists: file => files.has(key(file)),
+    directoryExists: dir => directories.has(key(dir)),
+    getDirectories: dir => entries(dir).directories,
+    realpath: file => file,
+    readFile(file) {
+      const data = files.get(key(file))
+      if (!data) return undefined
+      return new TextDecoder('utf-8', { fatal: true }).decode(data)
+    },
+    readDirectory(dir, extensions, excludes, includes, depth) {
+      const ts = compiler()
+      return ts.matchFiles(dir, extensions, excludes, includes, ts.sys.useCaseSensitiveFileNames,
+        root, depth, entries, host.realpath)
+    }
+  }
+  return { id, host }
+}
+
+function compiler() {
+  return require(path.join(root, 'node_modules/typescript/lib/typescript.js'))
+}
+
+function inventory(args) {
+  const guarded = args[0] === '--revision'
+  const expected = guarded ? args[1] : null
+  const targets = guarded ? args.slice(2) : args
+  if ((guarded && !/^[a-f0-9]{64}$/.test(expected)) ||
+      !targets.length || targets.some(t => !t || t.startsWith('--'))) {
+    throw Error('expected [--revision ID] FILE...')
+  }
+  const view = guarded ? snapshot(expected) : null
+  if (guarded && !view) return null
+  const ts = compiler()
   const config = path.join(root, 'tsconfig.json')
   const parsed = ts.getParsedCommandLineOfConfigFile(config, {}, {
     ...ts.sys,
+    ...view?.host,
     onUnRecoverableConfigFileDiagnostic() { throw Error('cannot read tsconfig.json') }
   })
   if (!parsed || parsed.errors.length || parsed.projectReferences?.length) {
@@ -17,16 +108,23 @@ function inventory(target) {
   }
   // NodeNext resolves each literal in its containing module's mode.
   const host = ts.createCompilerHost(parsed.options, true)
+  if (view) Object.assign(host, view.host)
+  host.trace = () => {}
   const program = ts.createProgram(parsed.fileNames, parsed.options, host)
-  const wanted = program.getSourceFile(path.resolve(target))
-  if (!wanted || !parsed.fileNames.some(file => program.getSourceFile(file) === wanted)) {
-    throw Error('target must be a configured source file')
-  }
+  const roots = new Set(parsed.fileNames.map(f => program.getSourceFile(f)))
+  const bySource = new Map()
+  const results = targets.map(target => {
+    const source = program.getSourceFile(path.resolve(target))
+    if (!source || !roots.has(source)) throw Error('target must be a configured source file')
+    if (!bySource.has(source)) {
+      bySource.set(source, { target: relative(source.fileName), rootCount: parsed.fileNames.length, imports: [] })
+    }
+    return bySource.get(source)
+  })
 
-  const imports = []
   for (const file of parsed.fileNames) {
     const source = program.getSourceFile(file)
-    if (!source || !fs.statSync(file).isFile() || program.getSyntacticDiagnostics(source).length) {
+    if (!source || !host.fileExists(file) || program.getSyntacticDiagnostics(source).length) {
       throw Error('missing or invalid project source')
     }
     const position = offset => {
@@ -44,19 +142,29 @@ function inventory(target) {
         }
         continue
       }
-      if (program.getSourceFile(resolved.resolvedFileName) !== wanted) continue
-      imports.push({
+      const result = bySource.get(program.getSourceFile(resolved.resolvedFileName))
+      if (!result) continue
+      result.imports.push({
         file: relative(file), kind: ts.isImportDeclaration(s) ? 'import' : 're-export',
-        specifier: spec.text, target: relative(wanted.fileName),
+        specifier: spec.text, target: result.target,
         start: position(spec.getStart(source)), end: position(spec.getEnd())
       })
     }
   }
-  return { target: relative(wanted.fileName), rootCount: parsed.fileNames.length, imports }
+  if (guarded && revision() !== expected) return null
+  if (!guarded && targets.length === 1) return results[0]
+  return { revision: expected, results }
 }
 
 try {
-  console.log(JSON.stringify(inventory(process.argv[2])))
+  if (process.argv[2] === 'revision') console.log(revision())
+  else {
+    const result = inventory(process.argv.slice(3))
+    if (result === null) {
+      console.error('vamp: workspace revision mismatch')
+      process.exitCode = 4
+    } else console.log(JSON.stringify(result))
+  }
 } catch (error) {
   console.error('vamp: incomplete importer inventory. ' + error.message)
   process.exitCode = 2
