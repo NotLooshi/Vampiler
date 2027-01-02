@@ -83,6 +83,69 @@ class Importers(unittest.TestCase):
         self.assertEqual(result.returncode, 4, result.stderr)
         self.assertFalse(result.stdout)
 
+    def test_current_session_matches_guarded_without_an_extra_process(self):
+        target = "a/index.ts"
+        request = json.dumps({"current": True, "targets": [target]}).encode() + b"\n"
+        expected = self.read("--revision", self.revision(), target)
+        self.assertEqual(expected.returncode, 0, expected.stderr)
+        result = subprocess.run([VAMP, "importers", "--session"], cwd=self.root,
+                                input=request * 2, capture_output=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, expected.stdout * 2)
+        self.assertEqual(self.read("--current", target).stdout, expected.stdout)
+        bad = json.dumps({"current": True, "revision": "a" * 64, "targets": [target]})
+        failure = subprocess.run([VAMP, "importers", "--session"], cwd=self.root,
+                                 input=bad.encode(), capture_output=True, timeout=60)
+        self.assertEqual(failure.returncode, 2)
+        self.assertFalse(failure.stdout)
+
+    def test_session_tracks_edits_and_stops_on_drift(self):
+        target = "a/index.ts"
+        version = self.revision()
+        one = subprocess.run([VAMP, "importers", "--session"], cwd=self.root,
+                             input=json.dumps({"revision": version, "targets": [target]}).encode() + b"\n",
+                             capture_output=True, timeout=60)
+        self.assertEqual(one.returncode, 0, one.stderr)
+        self.assertEqual(one.stdout, self.read("--revision", version, target).stdout)
+        with subprocess.Popen([VAMP, "importers", "--session"], cwd=self.root,
+                              stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE) as child:
+            def ask(version):
+                child.stdin.write(json.dumps({"revision": version, "targets": [target]}).encode() + b"\n")
+                child.stdin.flush()
+                return child.stdout.readline()
+
+            try:
+                source = self.root / "a/use.ts"
+                original = source.read_bytes()
+                for prefix in (b"", b"// edit\n", b""):
+                    source.write_bytes(prefix + original)
+                    version = self.revision()
+                    fresh = self.read("--revision", version, target)
+                    self.assertEqual(fresh.returncode, 0, fresh.stderr)
+                    self.assertEqual(ask(version).strip(), fresh.stdout.strip())
+                # Same-length change, then a new compiler configuration.
+                for spec in (b"../b/index.js", b"../a/index.js"):
+                    source.write_bytes(original.replace(b"./index.js", spec))
+                    version = self.revision()
+                    fresh = self.read("--revision", version, target)
+                    self.assertEqual(fresh.returncode, 0, fresh.stderr)
+                    self.assertEqual(ask(version).strip(), fresh.stdout.strip())
+                config = self.root / "tsconfig.json"
+                parsed = json.loads(config.read_text())
+                parsed["files"].remove("barrel.ts")
+                config.write_text(json.dumps(parsed))
+                version = self.revision()
+                answer = json.loads(ask(version))["results"][0]
+                self.assertEqual(answer["rootCount"], 4)
+                self.assertEqual([r["file"] for r in answer["imports"]], ["a/use.ts"])
+                source.write_bytes(b"")
+                self.assertFalse(ask(version))
+                self.assertEqual(child.wait(timeout=10), 4)
+            finally:
+                child.stdin.close()
+                child.wait(timeout=10)
+
     def test_decline_changed_compiler_before_loading_it(self):
         version = self.revision()
         lib = self.root / "node_modules/typescript/lib/typescript.js"

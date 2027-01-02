@@ -1,7 +1,7 @@
 namespace vamp
 
 priv fn usage() -> str {
-    "vamp revision                       Print the current workspace content ID\nvamp importers [--revision ID] FILE...    List direct TypeScript importers as JSON\nvamp check                          Preview project checks\nvamp check --run [--revision ID] [--timeout SEC] [--report NEW_FILE]\n                                    Run npm run types, then npm test in this trusted directory\n                                    Per command: 1-86400 seconds (default 600)\nvamp --help | --version\n"
+    "vamp revision                       Print the current workspace content ID\nvamp importers [--current | --revision ID] FILE...    List direct TypeScript importers as JSON\nvamp importers --session            Read guarded JSON lines for up to five minutes\nvamp check                          Preview project checks\nvamp check --run [--revision ID] [--timeout SEC] [--report NEW_FILE]\n                                    Run npm run types, then npm test in this trusted directory\n                                    Per command: 1-86400 seconds (default 600)\nvamp --help | --version\n"
 }
 
 priv struct Options {
