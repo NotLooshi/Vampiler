@@ -85,7 +85,7 @@ def _check(value):
     return value
 
 
-def _launch(stack, job, argv, cwd, log):
+def _launch(stack, job, argv, cwd, log, stderr_log=None):
     with ExitStack() as files:
         def inherit(path, mode):
             file = files.enter_context(open(path, mode))
@@ -94,9 +94,10 @@ def _launch(stack, job, argv, cwd, log):
             return handle
 
         stdin, output = inherit(os.devnull, 'rb'), inherit(log, 'xb')
+        error = output if stderr_log is None else inherit(stderr_log, 'xb')
         info = subprocess.STARTUPINFO(dwFlags=subprocess.STARTF_USESTDHANDLES,
-                                      hStdInput=stdin, hStdOutput=output, hStdError=output,
-                                      lpAttributeList={'handle_list': [stdin, output]})
+                                      hStdInput=stdin, hStdOutput=output, hStdError=error,
+                                      lpAttributeList={'handle_list': list(dict.fromkeys([stdin, output, error]))})
         command = subprocess.list2cmdline(argv)
         start = perf_counter_ns()
         process, thread, _, _ = win.CreateProcess(None, command, None, None, True,

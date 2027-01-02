@@ -30,13 +30,28 @@ console.log('blocked writes')
 """)
         (self.root / "pass.cjs").write_text("console.log('ran test')")
 
-    def run_check(self, stale=False):
+    def run_check(self, stale=False, extra=()):
         version = subprocess.check_output([VAMP, "revision"], cwd=self.root, text=True).strip()
         self.assertRegex(version, "^[a-f0-9]{64}$")
         if stale:
             (self.root / "late.ts").touch()
-        return subprocess.run([sys.executable, PROOF, VAMP, self.root, version],
+        return subprocess.run([sys.executable, PROOF, VAMP, self.root, version, *extra],
                               capture_output=True, timeout=100)
+
+    def test_external_report_preserves_streams(self):
+        (self.root / "pass.cjs").write_text("console.log('sent-out'); console.error('sent-err')")
+        with tempfile.TemporaryDirectory() as external:
+            receipt = Path(external) / "result.json"
+            result = self.run_check(extra=("--report", receipt))
+            self.assertEqual(result.returncode, 3, result.stderr)
+            self.assertIn(b"sent-out", result.stdout)
+            self.assertNotIn(b"sent-err", result.stdout)
+            self.assertIn(b"sent-err", result.stderr)
+            self.assertNotIn(b"sent-out", result.stderr)
+            self.assertTrue(json.loads(receipt.read_bytes())["starts_confirmed"])
+            again = self.run_check(extra=("--report", receipt))
+            self.assertEqual(again.returncode, 2)
+            self.assertNotIn(b"sent-out", again.stdout)
 
     def test_block_writes_and_observe(self):
         result = self.run_check()

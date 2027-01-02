@@ -1,5 +1,6 @@
 """Opt-in Windows evidence harness for trusted projects. Run outside the source tree."""
 from contextlib import ExitStack, contextmanager
+import argparse
 import ctypes as c
 import json
 import os
@@ -64,14 +65,14 @@ def frozen_copy(source, parent):
         apply("/remove:d", "*S-1-1-0")
 
 
-def watch(command, root, log):
+def watch(command, root, log, errors):
     with ExitStack() as stack:
         handle = job._check(job._create(None, None))
         stack.callback(job.win.CloseHandle, handle)
         limits = job.Limits(flags=job.KILL_ON_JOB_CLOSE)
         job._check(job._set(handle, job.EXTENDED_LIMIT, c.byref(limits), c.sizeof(limits)))
         sampler = job._Sampler(handle, stack)
-        proc, _, _ = job._launch(stack, handle, list(map(str, command)), str(root), str(log))
+        proc, _, _ = job._launch(stack, handle, list(map(str, command)), str(root), str(log), errors)
         root_pid = job._check(c.windll.kernel32.GetProcessId(c.c_void_p(int(proc))))
         totals = job.Accounting()
         events = {}
@@ -124,7 +125,7 @@ def judge(root_pid, events, total, root, node_dir):
     return observed, known and observed == ["types", "test"]
 
 
-def run(exe, source, expected):
+def run(exe, source, expected, receipt=None):
     if revision(exe, source) != expected:
         return 4
     node_dir = Path(os.environ.get("VAMP_NODE_DIR", Path(shutil.which("node.exe")).parent)).resolve()
@@ -139,20 +140,37 @@ def run(exe, source, expected):
             if revision(exe, source) != expected:
                 return 4
             command = [exe, "check", "--run", "--revision", target, "--report", report]
-            pid, events, total, code = watch(command, root, log)
-            sys.stderr.buffer.write(log.read_bytes())
+            errors = parent / "errors" if receipt else None
+            pid, events, total, code = watch(command, root, log, errors)
+            with log.open("rb") as output:
+                shutil.copyfileobj(output, sys.stdout.buffer if receipt else sys.stderr.buffer)
+            if errors:
+                with errors.open("rb") as error:
+                    shutil.copyfileobj(error, sys.stderr.buffer)
             data = json.loads(report.read_bytes())
             starts, confirmed = judge(pid, events, total, root, node_dir)
             confirmed = (confirmed and data["revision"] == target and
                          data["revision_status"] == "matched" and revision(exe, root) == target)
             print(json.dumps(dict(source=expected, report=data, observed=starts,
-                                  processes=total, identified=len(events), starts_confirmed=confirmed)))
+                                  processes=total, identified=len(events), starts_confirmed=confirmed)),
+                  file=receipt or sys.stdout)
             return code if confirmed or code in (1, 4, 124) else 2
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("exe", type=Path)
+    parser.add_argument("source", type=Path)
+    parser.add_argument("revision")
+    parser.add_argument("--report", type=Path)
+    args = parser.parse_args()
     try:
-        sys.exit(run(Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve(), sys.argv[3]))
+        source = args.source.resolve()
+        with ExitStack() as stack:
+            if args.report and args.report.resolve().is_relative_to(source):
+                raise ValueError("choose an external report")
+            receipt = stack.enter_context(args.report.open("x", encoding="utf8")) if args.report else None
+            sys.exit(run(args.exe.resolve(), source, args.revision, receipt))
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
         print("observation incomplete", error, file=sys.stderr)
         sys.exit(2)

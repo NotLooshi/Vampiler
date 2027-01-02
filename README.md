@@ -10,6 +10,8 @@ We’re building a local engine in [Blood](https://github.com/anomalyco/blood) s
 
 In a [93-file benchmark of the CLI](bench/vamp-importers.md), three revision-checked importer queries took **1.13 s together vs 2.68 s separately**. Running the same batch directly through Node took 1.02 s. Sharing one TypeScript program avoids repeated startup and analysis.
 
+With [date-fns and Zod running together](bench/edit-loop.md), reusing readers across three saves cut importer search time from **21.87 s to 19.10 s** and CPU time by **37%**. Combined peak private memory rose from 268 to 441 MiB. [Try a session](cli/README.md#reuse-analysis-across-saves) for repeated lookups.
+
 ![Six component experiments comparing two ways to run Node.js and Vitest, npm with Gush, tsc with tsb, and the cost of keeping or sharing TypeScript workers.](bench/components.svg)
 
 *Each panel has its own scale. The first four compare median times across 12 pairs each. The last two are separate Windows experiments. [Read the results as text](bench/components.md).*
