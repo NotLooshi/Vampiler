@@ -4,9 +4,9 @@
 
 We’re building a local engine in [Blood](https://github.com/anomalyco/blood) so your editor, terminal and coding agents can share the work of analysing a JavaScript or TypeScript project.
 
-[Run an experiment](bench/package-probe.md) · [Results and methods](bench/components.md) · [Pick a first task](#where-to-start) · [Roadmap](docs/roadmap.md) · [Contribute](CONTRIBUTING.md) · [MITNC 1.1](LICENSE)
+[Build the CLI](cli/README.md) · [Results and methods](bench/components.md) · [Pick a first task](#where-to-start) · [Roadmap](docs/roadmap.md) · [Contribute](CONTRIBUTING.md) · [MITNC 1.1](LICENSE)
 
-**Research preview.** These experiments measure individual tools. There’s no Vampiler CLI or end-to-end speed result yet.
+**Developer preview.** Build `vamp` from source to [find direct TypeScript importers or run a trusted project's checks](cli/README.md). The chart measures individual tools. No end-to-end Vampiler speedup has been established.
 
 ![Six component experiments comparing two ways to run Node.js and Vitest, npm with Gush, tsc with tsb, and the cost of keeping or sharing TypeScript workers.](bench/components.svg)
 
@@ -66,13 +66,13 @@ The first target is the repeated work between tools. A developer could ask one c
 | Vitest and Playwright | Explaining which tests matter and coordinating worker demand | The original runners own execution, fixtures, isolation and results. |
 | Node, Bun and CI | Avoidable helper launches and repeated preparation across jobs | Your runtime executes the app. Your CI system runs the pipeline. |
 
-Longer term, Vampiler could combine compatible compiler steps. A Rust component using Oxc might extract facts once and discard the parse tree. FTLC is an experiment for small, frequently repeated computations. Both have to beat simpler options after startup, memory and recovery costs. **Blood is the planned core.** You should always be able to bypass Vampiler and run your original tools directly.
+Longer term, Vampiler could combine compatible compiler steps. A Rust component using Oxc might extract facts once and discard the parse tree. FTLC is an experiment for small, frequently repeated computations. Both have to beat simpler options after startup, memory and recovery costs. **Blood owns the CLI and child processes.** You can bypass Vampiler and run your original tools directly.
 
 See the [architecture and roadmap](docs/roadmap.md) for the alternatives, how we’ll compare them and when we’ll stop.
 
 ## What works today
 
-This repository contains a [Windows benchmark harness](bench/README.md), [research and decisions](docs/wayfinder/map.md), and a [first implementation plan](docs/implementation/README.md).
+The [Blood CLI](cli/README.md) previews checks with `vamp check`. Only `vamp check --run` starts npm scripts. Even two zero exits leave verification incomplete. The [implementation backlog](docs/implementation/README.md) tracks what remains.
 
 An isolated Blood 0.0.26 probe compiled and ran on Windows x64. It streamed early results and cancelled child processes across three controlled cycles. The [local TypeScript experiments](docs/wayfinder/issues/08-real-trace.md) also found duplicated startup work. Neither result establishes a product speedup.
 

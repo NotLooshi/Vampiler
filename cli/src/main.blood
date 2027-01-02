@@ -1,15 +1,31 @@
 namespace vamp
 
 priv fn usage() -> str {
-    "vamp check                          Preview project checks\nvamp check --run [--timeout SEC]    Run npm run types, then npm test in this trusted directory\n                                    Per command: 1-86400 seconds (default 600)\nvamp --help | --version\n"
+    "vamp importers FILE                 List direct TypeScript importers as JSON\nvamp check                          Preview project checks\nvamp check --run [--timeout SEC] [--report NEW_FILE]\n                                    Run npm run types, then npm test in this trusted directory\n                                    Per command: 1-86400 seconds (default 600)\nvamp --help | --version\n"
 }
 
-priv fn budget(args: Vec<str>) -> u64 {
-    if args.len() == 2 { return 600 }
-    if args.len() != 4 || args[2] != "--timeout" { return 0 }
-    let seconds = std.num.parse_u64(args[3]) ?? 0
-    if seconds > 86400 { return 0 }
-    seconds
+priv struct Options {
+    timeout_ns: u64,
+    report: Option<str>,
+}
+
+priv fn options(args: Vec<str>) -> Option<Options> {
+    let seconds: u64 = 600
+    let report: Option<str> = .None
+    let i: u64 = 2
+    if i < args.len() && args[i] == "--timeout" {
+        if i + 1 >= args.len() { return .None }
+        seconds = std.num.parse_u64(args[i + 1]) ?? return .None
+        if seconds == 0 || seconds > 86400 { return .None }
+        i += 2
+    }
+    if i < args.len() && args[i] == "--report" {
+        if i + 1 >= args.len() || args[i + 1].is_empty() || args[i + 1].starts_with("--") { return .None }
+        report = .Some(args[i + 1].clone())
+        i += 2
+    }
+    if i != args.len() { return .None }
+    .Some(Options { timeout_ns: seconds * 1_000_000_000, report: report })
 }
 
 pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Fs, std.sys.Process } fails { std.sys.IoError } {
@@ -22,6 +38,9 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Fs, std.sys.Proc
         std.sys.Stdio.write_out("vamp 0.1.0\n")?
         return 0
     }
+    if args.len() == 2 && args[0] == "importers" {
+        return importers(args[1])
+    }
     let run = args.len() >= 2 && args[1] == "--run"
     if (args.len() == 1 || run) && args[0] == "check" {
         if !has_checks(std.sys.Fs.read_text("package.json") ?? "") {
@@ -29,12 +48,11 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Fs, std.sys.Proc
             return 2
         }
         if run {
-            let seconds = budget(args)
-            if seconds == 0 {
+            let .Some(opts) = options(args) else {
                 std.sys.Stdio.eprintln(usage())
                 return 2
             }
-            return run_checks(seconds * 1_000_000_000)
+            return run_checks(opts)
         }
         std.sys.Stdio.write_out("Preview only. Use --run in a trusted project.\n1. npm run types\n2. npm test\n")?
         return 0

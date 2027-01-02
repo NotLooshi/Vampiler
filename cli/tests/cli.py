@@ -88,7 +88,7 @@ class CLI(unittest.TestCase):
                   for args in [("run", "types"), ("test",)]]
         (self.root / "starts").unlink()
         result = self.invoke("check", "--run")
-        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.returncode, 3, result.stderr)
         self.assertEqual(result.stdout, b"".join(p.stdout for p in direct))
         errors = [line for line in result.stderr.splitlines() if not line.startswith(b"vamp: ")]
         self.assertEqual(errors, b"".join(p.stderr for p in direct).splitlines())
@@ -104,13 +104,31 @@ class CLI(unittest.TestCase):
             starts = self.root / "starts"
             starts.unlink(missing_ok=True)
             result = self.invoke("check", "--run")
-            self.assertEqual(result.returncode, int(bool(types or tests)), result.stderr)
+            self.assertEqual(result.returncode, 1 if types or tests else 3, result.stderr)
             self.assertEqual(starts.read_text().splitlines(), ["types", "test"])
             for name, code in [("types", types), ("test", tests)]:
                 self.assertIn(f"{name}-out".encode(), result.stdout)
                 self.assertIn(f"{name}-err".encode(), result.stderr)
                 self.assertIn(f"{name} exit={code}".encode(), result.stderr)
             self.assertIn(b"unverified", result.stderr)
+
+    def test_report_is_separate_and_exclusive(self):
+        self.project()
+        with (self.root / "types.cjs").open("a") as script:
+            script.write("process.exitCode = 9;")
+        report = self.root / "check results.json"
+        result = self.invoke("check", "--run", "--report", str(report))
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertEqual(result.stderr.splitlines(), [b"types-err", b"test-err"])
+        original = report.read_bytes()
+        data = json.loads(original)
+        self.assertIs(data["verified"], False)
+        self.assertEqual(data["types"], {"state": "exited", "code": 9})
+        self.assertEqual(data["test"], {"state": "exited", "code": 0})
+        retry = self.invoke("check", "--run", "--report", str(report))
+        self.assertEqual(retry.returncode, 2)
+        self.assertEqual(report.read_bytes(), original)
+        self.assertEqual((self.root / "starts").read_text(), "types\ntest\n")
 
     def test_timeout_stops_the_tree_and_skips_tests(self):
         self.project()
@@ -132,6 +150,37 @@ setTimeout(() => child.kill(), 15000);
         self.assertGreater(count, 0)
         time.sleep(0.5)
         self.assertEqual(ticks.stat().st_size, count)
+
+    @unittest.skipUnless(os.name == "nt", "Windows job lifetime")
+    def test_live_output_and_owner_termination(self):
+        self.project()
+        (self.root / "types.cjs").write_text("""
+const fs = require('fs');
+console.log('live-out');
+console.error('live-err');
+setInterval(() => fs.appendFileSync('ticks', '.'), 100);
+setTimeout(() => process.exit(42), 20000);
+""")
+        out, err, ticks = [self.root / name for name in ("out", "err", "ticks")]
+        with out.open("wb") as stdout, err.open("wb") as stderr:
+            process = subprocess.Popen([VAMP, "check", "--run"], cwd=self.root,
+                                       stdout=stdout, stderr=stderr, env=self.env)
+            try:
+                deadline = time.monotonic() + 15
+                while not ticks.exists() and time.monotonic() < deadline:
+                    time.sleep(0.1)
+                self.assertTrue(ticks.exists())
+                self.assertIsNone(process.poll())
+                self.assertIn(b"live-out", out.read_bytes())
+                self.assertIn(b"live-err", err.read_bytes())
+            finally:
+                process.kill()
+                process.wait(timeout=5)
+        time.sleep(0.3)
+        size = ticks.stat().st_size
+        time.sleep(0.6)
+        self.assertEqual(ticks.stat().st_size, size)
+        self.assertFalse((self.root / "starts").exists())
 
 
 if __name__ == "__main__":
